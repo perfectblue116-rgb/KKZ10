@@ -31,6 +31,7 @@ button{cursor:pointer}button:hover{background:var(--ac2)}button.on{background:va
 #app{touch-action:pan-x pan-y}#wrap{touch-action:pan-x pan-y;overscroll-behavior:contain;overflow:auto;background:#8d939e;position:relative}
 #stage{position:relative;margin:16px;background:#fff;box-shadow:0 2px 10px #0006}
 #cv,#sv{position:absolute;left:0;top:0;width:100%;height:100%}
+#cv2{position:absolute;pointer-events:none;display:none}
 #sv{touch-action:none}#sv.cross{cursor:crosshair}.it{cursor:move}
 .small{color:var(--mu);font-size:11px}
 #pbox{display:none;position:fixed;right:14px;top:calc(14px + env(safe-area-inset-top,0px));width:250px;max-height:70vh;overflow:auto;z-index:5;background:var(--pn);border:1px solid var(--bd);border-radius:8px;padding:8px;box-shadow:0 4px 14px #0004}
@@ -284,18 +285,63 @@ const sy=SYM[t[1]],pf=(sy&&sy.pv)||GPV[t[1]],L0=sy?sy.L:t[3],W0=sy?sy.W:t[4],it=
 S.items.push(it);S.sel=it.id;draw();props()};
 // ---- ページ・縮尺
 function setPage(W,H){S.W=W;S.H=H;sv.setAttribute('viewBox',`0 0 ${W} ${H}`);zoom()}
-function zoom(){stage.style.width=S.W*S.zoom+'px';stage.style.height=S.H*S.zoom+'px';if(typeof annZoomed=='function')annZoomed()}
+function zoom(){stage.style.width=S.W*S.zoom+'px';stage.style.height=S.H*S.zoom+'px';if(typeof annZoomed=='function')annZoomed();if(typeof schedHi=='function')schedHi()}
 function setN(n){S.N=n;S.mpp=S.k*n;$('#sc').value=n;info()}
 function info(){$('#scInfo').textContent=`基準用紙A3(420×297mm) / 縮尺 1/${Math.round(S.mpp/S.k)} / 図面上10mm=実寸${(S.mpp/S.k/100).toFixed(2)}m`;draw();sumup()}
-function blank(){S.pdf=null;S.pdfBytes=null;S.pdfName='';S.k=0.42/1190.55;S.mpp=S.k*S.N;setPage(1190.55,841.89);cv.width=2381;cv.height=1684;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.strokeStyle='#e3e6ea';g.lineWidth=1;
+function blank(){S.pdf=null;S.curPage=null;S.jww=null;S.pdfBytes=null;S.pdfName='';S.k=0.42/1190.55;S.mpp=S.k*S.N;setPage(1190.55,841.89);cv.width=2381;cv.height=1684;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.strokeStyle='#e3e6ea';g.lineWidth=1;
 const st=1/S.mpp*2*10;for(let x=0;x<cv.width;x+=st){g.beginPath();g.moveTo(x,0);g.lineTo(x,cv.height);g.stroke()}for(let y=0;y<cv.height;y+=st){g.beginPath();g.moveTo(0,y);g.lineTo(cv.width,y);g.stroke()}info()}
-async function loadPage(){if(!S.pdf)return;const p=await S.pdf.getPage(Math.min(S.pdf.numPages,Math.max(1,+$('#pg').value||1)));
-const v1=p.getViewport({scale:1}),v=p.getViewport({scale:2.2});setPage(v1.width,v1.height);S.k=0.42/Math.max(v1.width,v1.height);S.mpp=S.k*S.N;cv.width=v.width;cv.height=v.height;
-await p.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;
+async function loadPage(){if(!S.pdf)return;S.jww=null;const p=await S.pdf.getPage(Math.min(S.pdf.numPages,Math.max(1,+$('#pg').value||1)));
+S.curPage=p;const v1=p.getViewport({scale:1}),v=p.getViewport({scale:Math.min(3,6500/Math.max(p.getViewport({scale:1}).width,p.getViewport({scale:1}).height))});setPage(v1.width,v1.height);S.k=0.42/Math.max(v1.width,v1.height);S.mpp=S.k*S.N;cv.width=v.width;cv.height=v.height;
+await p.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;schedHi();
 try{const tc=await p.getTextContent(),txt=tc.items.map(i=>i.str).join(' ').replace(/[Ａ-Ｚａ-ｚ０-９：／＝]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
 let m=txt.match(/(?:S|SCALE|縮尺)\s*[=:]?\s*1\s*[\/:]\s*(\d{2,4})/i)||txt.match(/\b1\s*[\/:]\s*(\d{2,4})\b/);
 if(m){setN(+m[1]);$('#scInfo').insertAdjacentHTML('beforeend',`<br>✔ 縮尺 1/${m[1]} を自動検出`);return}}catch(e){}
 info();$('#scInfo').insertAdjacentHTML('beforeend','<br>縮尺未検出:手入力または2点校正してください');}
+
+// ---- 拡大時の高解像度描画(PDF・JWW共通): 表示中の範囲だけを拡大率に合わせて描き直す
+var cv2=null,hiT=0,hiTok=0,hiTask=null,hiSt=null;
+function hideHi(){hiSt=null;if(cv2)cv2.style.display='none'}
+function schedHi(keep){clearTimeout(hiT);if(!keep)hideHi();hiT=setTimeout(hiRes,130)}
+async function hiRes(){
+ if(!cv2){cv2=document.createElement('canvas');cv2.id='cv2';cv.after(cv2)}
+ const tok=++hiTok;if(hiTask){try{hiTask.cancel()}catch(e){}hiTask=null}
+ const pg=S.curPage,jw=S.jww;if(!(jw||(S.pdf&&pg))){hideHi();return}
+ const z=S.zoom,dpr=Math.min(window.devicePixelRatio||1,2),baseS=cv.width/S.W;
+ if(z*dpr<=baseS*1.02){hideHi();return}
+ const wr=wrap.getBoundingClientRect(),sr=stage.getBoundingClientRect(),SW=S.W*z,SH=S.H*z;
+ let x0=Math.max(0,wr.left-sr.left),y0=Math.max(0,wr.top-sr.top),x1=Math.min(SW,wr.right-sr.left),y1=Math.min(SH,wr.bottom-sr.top);
+ if(x1-x0<2||y1-y0<2){hideHi();return}
+ const vis={x0,y0,x1,y1},px=(x1-x0)*.25,py=(y1-y0)*.25;
+ x0=Math.max(0,x0-px);y0=Math.max(0,y0-py);x1=Math.min(SW,x1+px);y1=Math.min(SH,y1+py);
+ const w=x1-x0,h=y1-y0,CAP=4800;let r=dpr;if(w*r>CAP)r=CAP/w;if(h*r>CAP)r=Math.min(r,CAP/h);
+ const cw=Math.max(1,Math.round(w*r)),ch=Math.max(1,Math.round(h*r)),cs=cw/(w/z),ox=x0/z*cs,oy=y0/z*cs,c2=document.createElement('canvas');
+ c2.width=cw;c2.height=ch;
+ try{const g=c2.getContext('2d');
+  if(jw)JWW.paint(g,jw,cs,ox,oy,cw,ch);
+  else{g.fillStyle='#fff';g.fillRect(0,0,cw,ch);hiTask=pg.render({canvasContext:g,viewport:pg.getViewport({scale:cs,offsetX:-ox,offsetY:-oy})});await hiTask.promise;hiTask=null}
+ }catch(e){return}
+ if(tok!==hiTok)return;
+ cv2.width=cw;cv2.height=ch;cv2.getContext('2d').drawImage(c2,0,0);
+ Object.assign(cv2.style,{left:x0+'px',top:y0+'px',width:w+'px',height:h+'px',display:'block'});hiSt={z,x0,y0,x1,y1}}
+(function(){const w=document.getElementById('wrap');if(!w)return;
+ w.addEventListener('scroll',()=>{if(!hiSt){if(S.zoom*Math.min(window.devicePixelRatio||1,2)>cv.width/S.W*1.02)schedHi(true);return}
+  const wr=w.getBoundingClientRect(),sr=stage.getBoundingClientRect(),a=Math.max(0,wr.left-sr.left),b=Math.max(0,wr.top-sr.top),c=Math.min(S.W*S.zoom,wr.right-sr.left),d=Math.min(S.H*S.zoom,wr.bottom-sr.top);
+  if(a<hiSt.x0-1||b<hiSt.y0-1||c>hiSt.x1+1||d>hiSt.y1+1)schedHi(true)},{passive:true})})();
+// 画像出力用: 背景(PDF/JWW)を高解像度で描いたキャンバス
+async function bgCanvas(maxPx){
+ if(!(S.jww||(S.pdf&&S.curPage)))return null;
+ const sc=Math.min(8,maxPx/Math.max(S.W,S.H)),cw=Math.round(S.W*sc),ch=Math.round(S.H*sc),c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d');
+ if(S.jww)JWW.paint(g,S.jww,sc,0,0,cw,ch);else{g.fillStyle='#fff';g.fillRect(0,0,cw,ch);await S.curPage.render({canvasContext:g,viewport:S.curPage.getViewport({scale:sc})}).promise}
+ return c}
+const isJww=ab=>{if(!ab)return false;const u=ab.buffer?new Uint8Array(ab.buffer,ab.byteOffset,Math.min(8,ab.byteLength)):new Uint8Array(ab,0,Math.min(8,ab.byteLength));return String.fromCharCode(...u)==='JwwData.'};
+// JWWは画像化せず、図形データのまま保持してベクター描画する(拡大しても線・文字が滑らか)
+async function loadJwwBuf(ab,name){
+ const model=JWW.parse(ab),pg=JWW.toPage(model);
+ S.pdf=null;S.curPage=null;S.jww=pg;S.pdfBytes=ab.slice(0);S.pdfName=name||'';
+ setPage(pg.pw,pg.ph);S.k=0.42/Math.max(pg.pw,pg.ph);S.mpp=S.k*S.N;
+ const bs=Math.min(3,6500/Math.max(pg.pw,pg.ph));cv.width=Math.round(pg.pw*bs);cv.height=Math.round(pg.ph*bs);
+ JWW.paint(cv.getContext('2d'),pg,bs,0,0,cv.width,cv.height);
+ $('#pg').value=1;schedHi();return{model,pg}}
 $('#pdf').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!window.pdfjsLib){alert('PDF.jsを読み込めませんでした');return}
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 const _ab=await f.arrayBuffer();S.pdfBytes=_ab.slice(0);S.pdfName=f.name;S.pdf=await pdfjsLib.getDocument({data:_ab}).promise;$('#pg').value=1;loadPage()};
@@ -915,8 +961,8 @@ if(has){$('#trkUndo').onclick=()=>{it.tr.pts.pop();draw();props()};$('#trkClr').
 $('#trkNext').onclick=()=>{const r=trkSim(it),e=r.st[r.st.length-1],hl=it.l/2/S.mpp,c=JSON.parse(JSON.stringify(it));c.id=S.uid++;c.tr=null;c.x=e.F.x+e.ux*(r.P.fo/S.mpp-hl);c.y=e.F.y+e.uy*(r.P.fo/S.mpp-hl);c.a=Math.round((((Math.atan2(-e.uy,-e.ux)*180/Math.PI)%360)+360)%360*10)/10;S.items.push(c);S.sel=c.id;draw();props()}}}
 // ---- 出力
 $('#prt').onclick=()=>{annEditEnd();S.sel=null;draw();window.print()};
-$('#png').onclick=()=>{annEditEnd();draw(false);const x=new XMLSerializer().serializeToString(sv).replace(/^(<svg[^>]*>)/,m=>m+$('#defs defs').outerHTML),im=new Image(),k=cv.width/S.W;
-im.onload=()=>{const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const g=c.getContext('2d');g.drawImage(cv,0,0);g.drawImage(im,0,0,c.width,c.height);
+$('#png').onclick=async()=>{annEditEnd();draw(false);let bg=null;try{bg=await bgCanvas(6000)}catch(e){bg=null}const B=bg||cv,x=new XMLSerializer().serializeToString(sv).replace(/^(<svg[^>]*>)/,m=>m+$('#defs defs').outerHTML),im=new Image(),k=B.width/S.W;
+im.onload=()=>{const c=document.createElement('canvas');c.width=B.width;c.height=B.height;const g=c.getContext('2d');g.drawImage(B,0,0);g.drawImage(im,0,0,c.width,c.height);
 try{$('#out').src=c.toDataURL('image/png')}catch(e){alert('出力に失敗しました')}$('#modal').style.display='block';draw()};
 im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x.replace('<svg','<svg width="'+S.W*k+'" height="'+S.H*k+'"'))};
 $('#clr').onclick=()=>{S.items=[];S.lines=[];S.cl=null;S.cs=[];S.cv=null;S.sel=null;draw();props()};
@@ -1047,7 +1093,9 @@ async function apply(data,pdfBytes){
   S.fp=null;S.fv=null;S.items=[];S.lines=[];S.meas=[];S.sel=null;S.mode='sel';S.pts=[];S.cal=[];S.cl=null;S.cs=[];S.cv=null;S.mp=null;S.hv=null;
   if(data&&data.fld)FLD.forEach(k=>{if(data.fld[k]!=null)g(k).value=data.fld[k]});
   S.N=data&&data.N||200;
-  if(data&&data.mode=='pdf'&&pdfBytes&&window.pdfjsLib){
+  if(data&&data.mode=='pdf'&&pdfBytes&&isJww(pdfBytes)){
+   try{await loadJwwBuf(pdfBytes,data.pdfName||'');g('pg').value=1}catch(e){blank();say('JWWを再読込できません','err')}
+  }else if(data&&data.mode=='pdf'&&pdfBytes&&window.pdfjsLib){
    try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
     S.pdfBytes=pdfBytes.slice(0);S.pdfName=data.pdfName||'';S.pdf=await pdfjsLib.getDocument({data:pdfBytes.slice(0)}).promise;g('pg').value=data.pg||1;await loadPage()}
    catch(e){blank();say('PDFを再読込できません','err')}
@@ -1512,6 +1560,33 @@ function render(model,longPx){
    g.fillStyle=q.c;g.font=q.size+'px "Yu Gothic","Hiragino Sans",Meiryo,sans-serif';g.textBaseline='alphabetic';
    q.s.split(/\r?\n/).forEach((ln,i)=>g.fillText(ln,0,i*q.size*1.4));g.restore()}}
  return{cv,V,Nprime:Math.round(Math.max(V.w,V.h)*(V.u||1)/420*10)/10,prims:prims.length}}
+// ---- ページ座標(pt)へ変換 / ベクター描画(拡大しても線・文字が滑らか)
+function toPage(model,LP){LP=LP||1190.55;
+ const prims=flatten(model),V=viewRect(model,prims),asp=V.w/V.h,land=asp>=1,pw=land?LP:LP*asp,ph=land?LP/asp:LP,k=pw/V.w,out=[];
+ const X=x=>(x-V.x0)*k,Y=y=>(V.y0+V.h-y)*k,ok=v=>isFinite(v)&&Math.abs(v)<1e7;
+ for(const q of prims){
+  if(q.t==='pl'||q.t==='fl'){const p=q.p.map(a=>[X(a[0]),Y(a[1])]);if(!p.every(a=>ok(a[0])&&ok(a[1])))continue;
+   let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const a of p){if(a[0]<x0)x0=a[0];if(a[0]>x1)x1=a[0];if(a[1]<y0)y0=a[1];if(a[1]>y1)y1=a[1]}
+   out.push({t:q.t,p,c:q.c,w:q.w,s:q.s,b:[x0,y0,x1,y1]})}
+  else if(q.t==='pt'){const x=X(q.x),y=Y(q.y);if(ok(x)&&ok(y))out.push({t:'pt',x,y,c:q.c})}
+  else if(q.t==='tx'){const x=X(q.x),y=Y(q.y),sz=q.size*k;if(ok(x)&&ok(y)&&sz>0&&sz<1e5)out.push({t:'tx',x,y,size:sz,ang:q.ang,s:q.s,c:q.c})}}
+ return{prims:out,pw,ph,V,LP,n:prims.length,N:Math.round(Math.max(V.w,V.h)*(V.u||1)/420*10)/10}}
+const DASH={2:[4,2],3:[1,1.6],4:[6,1.5,.8,1.5],5:[6,1.5,.8,1.5],6:[6,1.2,.8,1.2,.8,1.2],7:[6,1.2,.8,1.2,.8,1.2]};
+// g: 2Dコンテキスト / sc: 1ptあたりのpx数 / ox,oy: 描く範囲の左上(px) / cw,ch: キャンバスpx
+function paint(g,pg,sc,ox,oy,cw,ch){
+ const MM=pg.LP/420,m=3;g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='#fff';g.fillRect(0,0,cw,ch);
+ g.setTransform(sc,0,0,sc,-ox,-oy);g.lineJoin='round';g.lineCap='round';
+ const vx0=ox/sc,vy0=oy/sc,vx1=(ox+cw)/sc,vy1=(oy+ch)/sc,inb=b=>!(b[2]<vx0-m||b[0]>vx1+m||b[3]<vy0-m||b[1]>vy1+m);
+ for(const q of pg.prims)if(q.t==='fl'&&inb(q.b)){g.fillStyle=q.c;g.beginPath();q.p.forEach((a,i)=>i?g.lineTo(a[0],a[1]):g.moveTo(a[0],a[1]));g.closePath();g.fill()}
+ for(const q of pg.prims){
+  if(q.t==='pl'){if(!inb(q.b))continue;g.strokeStyle=q.c;g.lineWidth=Math.min(2.4,Math.max(.45,(q.w>0?q.w/100:.15)*MM));
+   g.setLineDash(DASH[q.s]?DASH[q.s].map(v=>v*MM):[]);g.beginPath();q.p.forEach((a,i)=>i?g.lineTo(a[0],a[1]):g.moveTo(a[0],a[1]));g.stroke()}
+  else if(q.t==='pt'){if(q.x<vx0-m||q.x>vx1+m||q.y<vy0-m||q.y>vy1+m)continue;g.setLineDash([]);g.fillStyle=q.c;g.beginPath();g.arc(q.x,q.y,1.2*MM,0,7);g.fill()}
+  else if(q.t==='tx'&&q.size*sc>=2){const ls=q.s.split(/\r?\n/),r=q.size*(Math.max(...ls.map(l=>l.length))+1)+q.size*1.4*ls.length;
+   if(q.x<vx0-r||q.x>vx1+r||q.y<vy0-r||q.y>vy1+r)continue;
+   g.setLineDash([]);g.save();g.translate(q.x,q.y);g.rotate(-q.ang*Math.PI/180);g.fillStyle=q.c;g.font=q.size+'px "Yu Gothic","Hiragino Sans",Meiryo,sans-serif';g.textBaseline='alphabetic';
+   ls.forEach((ln,i)=>g.fillText(ln,0,i*q.size*1.4));g.restore()}}
+ g.restore()}
 // ---- 画像→PDF(1ページ) ----
 function makePdf(jpg,iw,ih,pw,ph){
  const enc=new TextEncoder(),parts=[],off=[];let len=0;
@@ -1529,7 +1604,7 @@ function makePdf(jpg,iw,ih,pw,ph){
  for(let i=1;i<=5;i++)add(String(off[i]).padStart(10,'0')+' 00000 n \n');
  add(`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF\n`);
  const out=new Uint8Array(len);let o=0;for(const u of parts){out.set(u,o);o+=u.length}return out}
-return{parse,flatten,viewRect,render,makePdf,PAPER}})();
+return{parse,flatten,viewRect,render,makePdf,toPage,paint,PAPER}})();
 if(typeof module!=='undefined')module.exports=JWW;
 
 // ===== 上部メニュー(左パネルの一覧をドロップダウン表示)/ホイール拡大 / 右ドラッグ移動 / ドロップ読込 / JWW→PDF =====
@@ -1588,16 +1663,13 @@ async function loadPdfBuf(ab,name){
  S.pdfBytes=ab.slice(0);S.pdfName=name;S.pdf=await pdfjsLib.getDocument({data:ab}).promise;q('#pg').value=1;await loadPage();return true}
 async function loadPdfFile(f){try{await loadPdfBuf(await f.arrayBuffer(),f.name)}catch(err){alert('PDFを読み込めませんでした:\n'+err.message)}}
 async function loadJww(f){
- try{const model=JWW.parse(await f.arrayBuffer()),res=JWW.render(model,3000),cv=res.cv;
-  const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92)),jpg=new Uint8Array(await blob.arrayBuffer()),LP=1190.55,land=cv.width>=cv.height,
-   pw=land?LP:LP*cv.width/cv.height,ph=land?LP*cv.height/cv.width:LP,pdf=JWW.makePdf(jpg,cv.width,cv.height,pw,ph);
-  if(!await loadPdfBuf(pdf.buffer,f.name.replace(/\.jww$/i,'')+'.pdf'))return;
-  setN(res.Nprime);
+ try{const {model,pg}=await loadJwwBuf(await f.arrayBuffer(),f.name);
+  setN(pg.N);
   const KN={L:'線',A:'円弧',P:'点',T:'文字',S:'塗り',D:'寸法',B:'ブロック'},ds=Object.entries(model.stat||{}).filter(([k])=>KN[k]).map(([k,v])=>KN[k]+v).join(' ');
   let warn='';if(model.nref>0&&!model.blocks.length)warn+='<br>⚠ ブロック定義が見つからず、部品(ブロック)図形は表示できていません';
   if(model.bad)warn+='<br>⚠ '+model.bad+'個の図形が未対応データのため読み飛ばされました';
   window.__jww=model;if(model.errs&&model.errs.length)console.warn('JWW読込メモ',model.errs);console.log('JWW',{ver:model.H.ver,declared:model.declared,stat:model.stat,blockDefs:model.blocks.length,bad:model.bad});
-  q('#scInfo').insertAdjacentHTML('beforeend','<br>✔ JWW「'+f.name.replace(/[<>&]/g,'')+'」をPDF化して表示(図形'+res.prims+'個/縮尺 1/'+res.Nprime+' を自動設定)<br><span class="small">内訳: '+ds+' / ブロック定義'+model.blocks.length+'個</span>'+warn)
+  q('#scInfo').insertAdjacentHTML('beforeend','<br>✔ JWW「'+f.name.replace(/[<>&]/g,'')+'」をベクターで表示(図形'+pg.n+'個/縮尺 1/'+pg.N+' を自動設定・拡大しても滑らか)<br><span class="small">内訳: '+ds+' / ブロック定義'+model.blocks.length+'個</span>'+warn)
  }catch(err){alert('JWWを読み込めませんでした:\n'+err.message)}}
 function handleFiles(fs,e){
  const inW=e&&e.target&&e.target.closest&&e.target.closest('#wrap'),p=inW?pt(e):null;let n=0;
