@@ -1353,7 +1353,7 @@ function base(r,ctx){const g=r.d(),ps=r.b(),pc=r.w(),pw=ctx.ver>=351?r.w():0,ly=
  if(ly>15||gl>15||pc>1000)throw new Error('base');return{g,ps,pc,pw,ly,gl,fl}}
 const sen=(r,ctx)=>{const o=base(r,ctx);o.k='L';o.x1=r.f();o.y1=r.f();o.x2=r.f();o.y2=r.f();return o};
 const ten=(r,ctx)=>{const o=base(r,ctx);o.k='P';o.x=r.f();o.y=r.f();r.d();if(o.ps===100){r.d();r.f();r.f()}return o};
-const moji=(r,ctx)=>{const o=base(r,ctx);o.k='T';o.shu=r.d();o.x=r.f();o.y=r.f();o.x2=r.f();o.y2=r.f();o.sx=r.f();o.sy=r.f();o.sp=r.f();o.deg=r.f();o.font=r.str();o.s=r.str();return o};
+const moji=(r,ctx)=>{const o=base(r,ctx);o.k='T';o.x=r.f();o.y=r.f();o.x2=r.f();o.y2=r.f();o.shu=r.d();o.sx=r.f();o.sy=r.f();o.sp=r.f();o.deg=r.f();o.font=r.str();o.s=r.str();return o};
 function count(r){let n=r.w();if(n===0xFFFF)n=r.d();return n}
 const nameOk=s=>s.length<=120&&!/[\x00-\x08\x0e-\x1f]/.test(s);
 // ブロック定義(CDataList)の先頭は版により長さが違うため、位置をずらして「名前→件数→次のタグ」が成立する所を探す
@@ -1477,15 +1477,26 @@ function flatten(model){
 // ---- 表示範囲決定 ----
 function viewRect(model,prims){
  const H=model.H,P=PAPER[H.paper],sc=H.G&&H.G[H.wg]?H.G[H.wg].sc:100,xs=[],ys=[];
- for(const q of prims){if(q.t==='pl'||q.t==='fl')for(const a of q.p){xs.push(a[0]);ys.push(a[1])}else{xs.push(q.x);ys.push(q.y)}}
+ const okv=v=>isFinite(v)&&Math.abs(v)<1e9;
+ for(const q of prims){if(q.t==='pl'||q.t==='fl'){for(const a of q.p)if(okv(a[0])&&okv(a[1])){xs.push(a[0]);ys.push(a[1])}}else if(okv(q.x)&&okv(q.y)){xs.push(q.x);ys.push(q.y)}}
  if(!xs.length)throw new Error('表示できる図形がありません(非表示レイヤのみ、または未対応の可能性)');
- if(P){for(const [w,h] of[[P[0],P[1]],[P[1],P[0]]]){const W=w*sc,Hh=h*sc;let n=0;
-   for(let i=0;i<xs.length;i++)if(xs[i]>=-W*.03&&xs[i]<=W*1.03&&ys[i]>=-Hh*.03&&ys[i]<=Hh*1.03)n++;
-   if(n/xs.length>=.5)return{x0:0,y0:0,w:W,h:Hh,paper:1}}}
  const sa=xs.slice().sort((a,b)=>a-b),sb=ys.slice().sort((a,b)=>a-b),k=xs.length>200?Math.floor(xs.length*.005):0;
- let x0=sa[k],x1=sa[sa.length-1-k],y0=sb[k],y1=sb[sb.length-1-k];
- let w=Math.max(x1-x0,1),h=Math.max(y1-y0,1);const mx=w*.04,my=h*.04;
- return{x0:x0-mx,y0:y0-my,w:w+2*mx,h:h+2*my,paper:0}}
+ const bx0=sa[k],bx1=sa[sa.length-1-k],by0=sb[k],by1=sb[sb.length-1-k],bw=Math.max(bx1-bx0,1),bh=Math.max(by1-by0,1);
+ if(P){
+  // (a) 座標が実寸mm(用紙×縮尺の枠・左下原点)で、図形が枠いっぱいに入っている場合
+  for(const [w,h] of[[P[0],P[1]],[P[1],P[0]]]){const W=w*sc,Hh=h*sc;let n=0;
+   for(let i=0;i<xs.length;i++)if(xs[i]>=-W*.03&&xs[i]<=W*1.03&&ys[i]>=-Hh*.03&&ys[i]<=Hh*1.03)n++;
+   if(n/xs.length>=.5&&(bw>=W*.15||bh>=Hh*.15))return{x0:0,y0:0,w:W,h:Hh,paper:1,u:1}}
+  // (b) 座標が「用紙上のmm」で、図形が用紙サイズに収まる場合: 用紙サイズの枠を図形の中心に合わせ、縮尺=ファイルの縮尺
+  for(const [w,h] of[[P[0],P[1]],[P[1],P[0]]]){
+   if(bw<=w&&bh<=h){const cx=(bx0+bx1)/2,cy=(by0+by1)/2;return{x0:cx-w/2,y0:cy-h/2,w,h,paper:2,u:sc}}}
+ // (b') 図形の中心部(上下5%除外)が用紙サイズに収まる場合も「用紙上のmm」とみなす(補助線などが枠外に伸びていても縮尺を保つ)
+  {const k5=Math.floor(xs.length*.05),tw=Math.max(sa[sa.length-1-k5]-sa[k5],1),th=Math.max(sb[sb.length-1-k5]-sb[k5],1);
+   for(const [w,h] of[[P[0],P[1]],[P[1],P[0]]]){if(tw<=w&&th<=h){const mx=bw*.04,my=bh*.04;
+    return{x0:bx0-mx,y0:by0-my,w:bw+2*mx,h:bh+2*my,paper:2,u:sc}}}}}
+ // (c) それ以外: 図形全体にフィット
+ const mx=bw*.04,my=bh*.04;
+ return{x0:bx0-mx,y0:by0-my,w:bw+2*mx,h:bh+2*my,paper:0,u:1}}
 // ---- 描画 ----
 function render(model,longPx){
  const prims=flatten(model),V=viewRect(model,prims),asp=V.w/V.h,cw=Math.round(asp>=1?longPx:longPx*asp),ch=Math.round(asp>=1?longPx/asp:longPx);
@@ -1500,7 +1511,7 @@ function render(model,longPx){
   else if(q.t==='tx'&&q.size*s>=2){g.setLineDash([]);g.save();g.translate(q.x,q.y);g.rotate(q.ang*Math.PI/180);g.scale(1,-1);
    g.fillStyle=q.c;g.font=q.size+'px "Yu Gothic","Hiragino Sans",Meiryo,sans-serif';g.textBaseline='alphabetic';
    q.s.split(/\r?\n/).forEach((ln,i)=>g.fillText(ln,0,i*q.size*1.4));g.restore()}}
- return{cv,V,Nprime:Math.round(Math.max(V.w,V.h)/420*10)/10,prims:prims.length}}
+ return{cv,V,Nprime:Math.round(Math.max(V.w,V.h)*(V.u||1)/420*10)/10,prims:prims.length}}
 // ---- 画像→PDF(1ページ) ----
 function makePdf(jpg,iw,ih,pw,ph){
  const enc=new TextEncoder(),parts=[],off=[];let len=0;
