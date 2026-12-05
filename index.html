@@ -361,6 +361,24 @@ const PIV=new Set(['r10','r16','r16b','r25','r35','ps','pm']),GPV={r25:[.62,.5]}
 const toLoc=(it,p)=>{const a=it.a*Math.PI/180,dx=p.x-it.x,dy=p.y-it.y;return[(dx*Math.cos(a)+dy*Math.sin(a))*S.mpp,(-dx*Math.sin(a)+dy*Math.cos(a))*S.mpp]};
 function symSvg(it,w,hh,on){const y=SYM[it.t];return `<g transform="scale(${w/y.w} ${hh/y.h}) translate(${-y.w/2} ${-y.h/2})"><use href="#s_${it.t}"/></g>`+(on?`<rect x="${-w/2}" y="${-hh/2}" width="${w}" height="${hh}" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="5 3" pointer-events="none"/>`:'')}
 function rotH(it,hh){const y=-hh/2-20;return `<line x1="0" y1="${-hh/2}" x2="0" y2="${y}" stroke="#f59e0b" stroke-width="1.2" pointer-events="none"/><g data-h="rot" style="cursor:grab"><circle cx="0" cy="${y}" r="16" fill="transparent"/><circle cx="0" cy="${y}" r="6" fill="#f59e0b" stroke="#fff" stroke-width="1.2"/><path transform="translate(0 ${y})" d="M-3 1A3.2 3.2 0 1 1 0 3.2M0 3.2l2-2.2M0 3.2l-2.2-1.6" fill="none" stroke="#fff" stroke-width="1.1"/></g>`}
+// ---- 共通の伸縮ポイント(●)。角=白丸、辺の中央=青丸。つまめる範囲は見た目より広め
+const HCOL='#1f6feb',OH=[[-1,-1,'nwse-resize'],[0,-1,'ns-resize'],[1,-1,'nesw-resize'],[1,0,'ew-resize'],[1,1,'nwse-resize'],[0,1,'ns-resize'],[-1,1,'nesw-resize'],[-1,0,'ew-resize']];
+function hDot(id,x,y,cu,mid,col){const z=S.zoom||1,co=matchMedia('(pointer:coarse)').matches,vr=(mid?4.6:6.2)/z,hr=(co?17:12)/z,sw=1.7/z,c=col||HCOL;
+ return `<g data-h="${id}" style="cursor:${cu}"><circle cx="${x}" cy="${y}" r="${hr}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${vr}" fill="${mid?c:'#fff'}" stroke="${mid?'#fff':c}" stroke-width="${sw}"/></g>`}
+function objHdl(it,w,hh){const z=S.zoom||1;let s=`<rect x="${-w/2}" y="${-hh/2}" width="${w}" height="${hh}" fill="none" stroke="${HCOL}" stroke-width="${1.2/z}" stroke-dasharray="${5/z} ${3/z}" pointer-events="none"/>`;
+ for(const[hx,hy,cu]of OH)s+=hDot('oz'+hx+','+hy,hx*w/2,hy*hh/2,cu,!hx||!hy);
+ return `<g data-id="${it.id}" transform="translate(${it.x} ${it.y}) rotate(${it.a})">${s}</g>`}
+// 角=縦横比を保って拡大縮小(Shiftで自由変形)/辺の中央=その方向だけ伸縮。反対側の角(辺)を固定
+function objResize(it,d,p,free){const[hx,hy]=d.h.slice(2).split(',').map(Number);
+ if(!d.o)d.o={x:it.x,y:it.y,l:it.l,w:it.w,pv:it.pv?it.pv.slice():null};
+ const s=d.o,m=S.mpp,W0=s.l/m,H0=s.w/m,a=it.a*Math.PI/180,c=Math.cos(a),n=Math.sin(a),dx=p.x-s.x,dy=p.y-s.y,lx=dx*c+dy*n,ly=-dx*n+dy*c,MIN=.2/m;
+ let nw=W0,nh=H0;if(hx)nw=Math.max(MIN,(lx+hx*W0/2)*hx);if(hy)nh=Math.max(MIN,(ly+hy*H0/2)*hy);
+ if(hx&&hy&&!free){const k=Math.max(nw/W0,nh/H0);nw=Math.max(MIN,W0*k);nh=nw*H0/W0}
+ const nl=Math.max(.2,Math.round(nw*m*100)/100),nwid=Math.max(.2,Math.round(nh*m*100)/100);nw=nl/m;nh=nwid/m;
+ const cx=hx?-hx*W0/2+hx*nw/2:0,cy=hy?-hy*H0/2+hy*nh/2:0;
+ it.l=nl;it.w=nwid;it.x=s.x+cx*c-cy*n;it.y=s.y+cx*n+cy*c;
+ if(s.pv)it.pv=[s.pv[0]*nl/s.l,s.pv[1]*nwid/s.w];
+ const li=document.querySelector('#props input[data-k=l]'),wi=document.querySelector('#props input[data-k=w]');if(li)li.value=nl;if(wi)wi.value=nwid}
 function radSvg(it,on){if(!it.pv)return'';const px=it.pv[0]/S.mpp,py=it.pv[1]/S.mpp,r=it.rad/S.mpp;let s='';
 if(on&&RMAX[it.t])s+=`<circle cx="${px}" cy="${py}" r="${RMAX[it.t]/S.mpp}" fill="none" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 4" pointer-events="none"/>`;
 if(it.rad>0)s+=`<circle cx="${px}" cy="${py}" r="${r}" fill="none" stroke="transparent" stroke-width="14" pointer-events="stroke" data-h="r" style="cursor:ew-resize"/><circle cx="${px}" cy="${py}" r="${r}" fill="#ef4444" fill-opacity=".07" stroke="#dc2626" stroke-width="1" stroke-dasharray="6 3" pointer-events="none"/><line x1="${px}" y1="${py}" x2="${px+r}" y2="${py}" stroke="#dc2626" stroke-width=".8" pointer-events="none"/><text transform="rotate(${-it.a} ${px+r/2} ${py})" x="${px+r/2}" y="${py-2}" font-size="8" fill="#b91c1c" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="1.5" pointer-events="none">作業半径 R=${it.rad}m</text>`;
@@ -398,7 +416,7 @@ if(it.k=='i'){if(it.front)hf+=imgSvg(it,on);else hb+=imgSvg(it,on);if(on)ht+=img
 if(it.k=='s'){h+=`<g class="it" data-id="${it.id}" transform="translate(${it.x} ${it.y})">${scafSvg(it)}${on?`<path d="M${it.pts.map(p=>p.x+' '+p.y).join('L')}Z" fill="none" stroke="#f59e0b" stroke-width="2.5" opacity=".7"/>`:''}</g>`;continue}
 if(it.k=='f'){hfe+=fenceSvg(it,on);if(on)ht+=fenceHdl(it);continue}if(it.k=='w'){hw+=window.wSvg(it,on);if(on)ht+=window.wHdl(it);continue}if(it.t=='cone'){hc+=coneSvg(it,on);continue}if(it.tr&&it.tr.pts.length){htr+=trkSvg(it);if(on)ht+=trkHdl(it)}const w=it.l/m,hh=it.w/m;let o='';
 if(it.o){const ow=it.o[0]/m,oh=it.o[1]/m;o=`<rect x="${-ow/2}" y="${-oh/2}" width="${ow}" height="${oh}" fill="none" stroke="${it.c}" stroke-dasharray="4 2" stroke-width="1"/>`}
-h+=`<g class="it" data-id="${it.id}" transform="translate(${it.x} ${it.y}) rotate(${it.a})">${SYM[it.t]?`<rect x="${-w/2}" y="${-hh/2}" width="${w}" height="${hh}" fill="transparent"/>`:''}${o}${SYM[it.t]?symSvg(it,w,hh,on):'<g transform="scale(-1 1)">'+shape(it,w,hh,on)+'</g>'}${objLab(it,on,hh)}${radSvg(it,on)}${on?rotH(it,hh):''}</g>`}
+if(on)ht+=objHdl(it,w,hh);h+=`<g class="it" data-id="${it.id}" transform="translate(${it.x} ${it.y}) rotate(${it.a})">${SYM[it.t]?`<rect x="${-w/2}" y="${-hh/2}" width="${w}" height="${hh}" fill="transparent"/>`:''}${o}${SYM[it.t]?symSvg(it,w,hh,on):'<g transform="scale(-1 1)">'+shape(it,w,hh,on)+'</g>'}${objLab(it,on,hh)}${radSvg(it,on)}${on?rotH(it,hh):''}</g>`}
 h=hb+htr+h+hf+hfe+coneLines()+hc+conePrev(sel)+fencePrev(sel)+hw+hn+(window.wPrev?window.wPrev(sel):'');if(S.mode=='scaf'&&S.pts.length)h+=`<polyline points="${S.pts.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="#f59e0b" stroke-width="1.5"/>`+S.pts.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="2.5" fill="#f59e0b"/>`).join('')+(S.pts.length>=3?`<circle cx="${S.pts[0].x}" cy="${S.pts[0].y}" r="9" fill="none" stroke="#f59e0b" stroke-dasharray="2 2"/>`:'');
 if(S.mode=='cal')h+=S.cal.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="3" fill="#e11d48"/>`).join('')+(S.cal.length==2?`<line x1="${S.cal[0].x}" y1="${S.cal[0].y}" x2="${S.cal[1].x}" y2="${S.cal[1].y}" stroke="#e11d48" stroke-width="1.5"/>`:'');
 h+=ht+measSvg();sv.innerHTML=h;sumup()}
@@ -420,7 +438,7 @@ function objLabDrag(it,d,p){if(!d.o)d.o={x:it.lox||0,y:it.loy||0,fs:it.lfs||8};
  it.lfs=Math.round(Math.min(80,Math.max(3,d.o.fs*r1/r0))*2)/2;const i=$('#olfs');if(i)i.value=it.lfs}
 let _raf=0;const drawRaf=()=>{if(_raf)return;_raf=requestAnimationFrame(()=>{_raf=0;draw()})};
 sv.addEventListener('pointermove',e=>{window.wMove&&window.wMove(e);if(S.mode=='meas'&&S.mp){S.hv=ortho(pt(e),e.shiftKey?S.mp:null);draw()}if(S.mode=='fence'&&S.fp&&S.fp.pts.length){const a=S.fp.pts[S.fp.pts.length-1];S.fv=ortho(pt(e),e.shiftKey?a:null);drawRaf();fenceInfo()}if(S.mode=='cone'&&S.cl){const a=conePos(S.cl.ids[S.cl.ids.length-1]);S.cv=ortho(pt(e),e.shiftKey&&a?a:null);draw();coneInfo()}const d=S.drag;if(!d)return;if(e.pointerType=='mouse'&&e.buttons==0){S.drag=null;return}const p=pt(e);if(d.sg){coneSegMove(d,p);return}const it=d.it;if(it.k=='f'&&d.h&&/^f[vlz]\d/.test(d.h)){fenceDrag(it,d,p);drawRaf();return}if(it.k=='w'&&d.h&&/^w[vl]/.test(d.h)){window.wDrag(it,d,p);drawRaf();return}
-if(d.h=='olb'||d.h=='olz'){objLabDrag(it,d,p);drawRaf();return}
+if(d.h=='olb'||d.h=='olz'){objLabDrag(it,d,p);drawRaf();return}if(d.h&&d.h.startsWith('oz')&&it.k=='o'){objResize(it,d,p,e.shiftKey);drawRaf();return}
 if(d.h=='rot'){let a=Math.atan2(p.y-it.y,p.x-it.x)*180/Math.PI+90;a=((a%360)+360)%360;if(e.shiftKey)a=Math.round(a/15)*15%360;else{const q=Math.round(a/90)*90;if(Math.abs(a-q)<3)a=q%360}it.a=Math.round(a*10)/10;const ai=document.querySelector('#props input[data-k=a]');if(ai)ai.value=it.a}else if(d.h&&d.h.startsWith('an:'))annDrag(it,d,p,e);else if(d.h=='new')annNew(d,p,e);else if(d.h=='p')it.pv=toLoc(it,p);
 else if(d.h&&d.h.startsWith('tp')){it.tr.pts[+d.h.slice(2)]=toLoc(it,p).map(v=>Math.round(v*10)/10)}
 else if(d.h&&d.h.startsWith('sz'))imgResize(it,d,p,e.shiftKey);
@@ -638,7 +656,7 @@ if(it.t=='cone'){const pc=$('#pcsz');pc.onchange=()=>coneLineScale(it,+pc.value)
 trkProps(it,P);$('#b90').onclick=()=>{if(it.k=='o'&&it.t!='cone'){it.a=(it.a+90)%360;draw();props()}};$('#bdel').onclick=del;if($('#bline'))$('#bline').onclick=coneDelLine;if($('#bpv'))$('#bpv').onclick=()=>{S.mode='piv';mode()};if($('#pvedit'))$('#pvedit').onchange=e=>{it.pvEdit=e.target.checked;draw();props()};
 $('#bdup').onclick=()=>{const c=JSON.parse(JSON.stringify(it));c.id=S.uid++;c.x+=15;c.y+=15;S.items.push(c);S.sel=c.id;draw();props()}}
 (function(){const _p=props;props=function(){_p();const it=S.items.find(i=>i.id==S.sel),P=$('#props');if(!it||it.k!='o'||it.t=='cone'||!P)return;
- const d=document.createElement('div');d.className='row';d.innerHTML='文字サイズ<input type="number" id="olfs" step="0.5" min="3" max="80" style="width:56px" value="'+(it.lfs||8)+'"><button id="olre">文字位置リセット</button>';P.appendChild(d);
+ const d=document.createElement('div');d.className='row';d.innerHTML='文字サイズ<input type="number" id="olfs" step="0.5" min="3" max="80" style="width:56px" value="'+(it.lfs||8)+'"><button id="olre">文字位置リセット</button>';P.appendChild(d);{const t=document.createElement('div');t.className='small';t.textContent='●をドラッグで拡大縮小(角=縦横比固定/Shiftで自由変形、辺の●=縦または横のみ)';P.appendChild(t)}
  $('#olfs').onchange=e=>{it.lfs=Math.min(80,Math.max(3,+e.target.value||8));draw()};$('#olre').onclick=()=>{delete it.lox;delete it.loy;it.lfs=8;draw();props()}}})();
 function coneDetach(id){const dead=[];S.lines.forEach(l=>{if(!l.ids.includes(id))return;const bp=coneBp(l).slice(),rm=[];l.ids.forEach((x,k)=>{if(x==id)rm.push(k)});
  const ids=l.ids.filter(x=>x!=id),n=ids.length;let nb=bp.map(b=>b-rm.filter(r=>r<b).length).map(b=>Math.max(0,Math.min(n-1,b)));nb.push(0);nb.push(n-1);nb=[...new Set(nb)].sort((a,b)=>a-b);
@@ -670,7 +688,7 @@ else if(e.key.startsWith('Arrow')){const d={ArrowLeft:[-1,0],ArrowRight:[1,0],Ar
 // ---- 画像貼り付け(移動・伸縮・回転)
 function imgSvg(it,on){return `<g class="it" data-id="${it.id}" transform="translate(${it.x} ${it.y}) rotate(${it.a})"><image href="${it.src}" x="${-it.w/2}" y="${-it.h/2}" width="${it.w}" height="${it.h}" preserveAspectRatio="none" opacity="${it.op}"/>${on?`<rect x="${-it.w/2}" y="${-it.h/2}" width="${it.w}" height="${it.h}" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="5 3" pointer-events="none"/>`:''}</g>`}
 const IH=[[-1,-1,'nwse-resize'],[0,-1,'ns-resize'],[1,-1,'nesw-resize'],[1,0,'ew-resize'],[1,1,'nwse-resize'],[0,1,'ns-resize'],[-1,1,'nesw-resize'],[-1,0,'ew-resize']];
-function imgHdl(it){let s='';for(const[hx,hy,cu]of IH)s+=`<rect data-h="sz${hx},${hy}" x="${hx*it.w/2-12}" y="${hy*it.h/2-12}" width="24" height="24" fill="transparent" style="cursor:${cu}"/><rect data-h="sz${hx},${hy}" x="${hx*it.w/2-5}" y="${hy*it.h/2-5}" width="10" height="10" fill="#fff" stroke="#f59e0b" stroke-width="1.6" style="cursor:${cu}"/>`;
+function imgHdl(it){let s='';for(const[hx,hy,cu]of IH)s+=hDot(`sz${hx},${hy}`,hx*it.w/2,hy*it.h/2,cu,!hx||!hy);
 return `<g data-id="${it.id}" transform="translate(${it.x} ${it.y}) rotate(${it.a})">${rotH(it,it.h)}${s}</g>`}
 function imgResize(it,d,p,free){const[hx,hy]=d.h.slice(2).split(',').map(Number),s=d.s0,a=it.a*Math.PI/180,c=Math.cos(a),n=Math.sin(a),dx=p.x-s.x,dy=p.y-s.y,lx=dx*c+dy*n,ly=-dx*n+dy*c,MIN=10;
 let nw=s.w,nh=s.h;if(hx)nw=Math.max(MIN,(lx-(-hx*s.w/2))*hx);if(hy)nh=Math.max(MIN,(ly-(-hy*s.h/2))*hy);
@@ -710,7 +728,7 @@ try{Object.assign(AD,JSON.parse(localStorage.getItem('kasetsu.ann')||'{}'))}catc
 const adSave=()=>{try{localStorage.setItem('kasetsu.ann',JSON.stringify(AD))}catch(e){}};
 S.ann='arrow';S.annLock=false;S.annEd=null;
 const annSel=()=>{const it=S.items.find(i=>i.id==S.sel);return it&&it.k=='n'?it:null};
-const annSnap=it=>it&&it.k=='n'?JSON.parse(JSON.stringify({a:it.a,b:it.b,c:it.c,r:it.r,rot:it.rot})):null;
+const annSnap=it=>it&&it.k=='n'?JSON.parse(JSON.stringify({a:it.a,b:it.b,c:it.c,r:it.r,rot:it.rot,fs:it.fs})):null;
 const isLight=c=>{const m=/^#?([0-9a-f]{6})$/i.exec(c||'');if(!m)return false;const n=parseInt(m[1],16);return(.2126*(n>>16)+.7152*(n>>8&255)+.0722*(n&255))/255>.62};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/ /g,'\u00a0');
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
@@ -776,7 +794,7 @@ function annSvg(it,on){const z=S.zoom||1,col=it.col||'#e11d1d',sw=it.sw||2,light
  return`<g class="it" data-id="${it.id}">${sL}${it.r?RT(it.r,s):s}</g>`}
 // 伸縮ポイント(コーンと角・辺の中央。見た目は小さく、つまめる範囲は少し広め)
 function annHdl(it){const z=S.zoom||1,vr=3.2/z,hr=(matchMedia('(pointer:coarse)').matches?14:9)/z,sw=1.2/z,
- H=(id,x,y,cur,mid)=>`<g data-h="an:${id}" style="cursor:${cur}"><circle cx="${x}" cy="${y}" r="${hr}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${vr}" fill="${mid?'#f59e0b':'#fff'}" stroke="#f59e0b" stroke-width="${sw}"/></g>`;let s='';const RH=(x,y,x0,y0)=>`<line x1="${x0}" y1="${y0}" x2="${x}" y2="${y}" stroke="#f59e0b" stroke-width="${sw}" pointer-events="none"/>`+H('rot',x,y,'grab',1);
+ H=(id,x,y,cur,mid)=>hDot('an:'+id,x,y,cur,mid,(id=='rot'||id=='pm')?'#f59e0b':null);let s='';const RH=(x,y,x0,y0)=>`<line x1="${x0}" y1="${y0}" x2="${x}" y2="${y}" stroke="#f59e0b" stroke-width="${sw}" pointer-events="none"/>`+H('rot',x,y,'grab',1);
  if(it.ty=='arrow'){const m=it.c||{x:(it.a.x+it.b.x)/2,y:(it.a.y+it.b.y)/2};s=H('pm',m.x,m.y,'move',1)+H('p0',it.a.x,it.a.y,'crosshair')+H('p1',it.b.x,it.b.y,'crosshair');{const q0={x:(it.a.x+it.b.x)/2,y:(it.a.y+it.b.y)/2},L0=dist(it.a,it.b)||1,nn={x:-(it.b.y-it.a.y)/L0,y:(it.b.x-it.a.x)/L0},off=30/z;s+=RH(q0.x+nn.x*off,q0.y+nn.y*off,q0.x,q0.y)}}
  else{const r=it.r,cx=r.x+r.w/2,cy=r.y+r.h/2;let w='';if(it.ty=='call'){const E=annEnd(it),m=it.c||{x:(it.a.x+E.x)/2,y:(it.a.y+E.y)/2};s+=H('pm',m.x,m.y,'move',1)}
   for(const[hx,hy,cu]of IH)w+=H(`x${hx},${hy}`,r.x+(hx+1)*r.w/2,r.y+(hy+1)*r.h/2,cu,!hx||!hy);
@@ -794,6 +812,9 @@ function annDrag(it,d,p,e){const g=d.g0,dx=p.x-d.p0.x,dy=p.y-d.p0.y,h=d.h.slice(
  if(h[0]=='x'){const[hx,hy]=h.slice(1).split(',').map(Number),mw=it.ty=='cloud'?30:24,mh=it.ty=='cloud'?30:Math.max(14,(it.fs||14)*.9);let L=g.r.x,R=g.r.x+g.r.w,T=g.r.y,B=g.r.y+g.r.h;
   const th=(g.rot||0)*Math.PI/180,co=Math.cos(th),si=Math.sin(th),c0={x:L+g.r.w/2,y:T+g.r.h/2},ddx=p.x-c0.x,ddy=p.y-c0.y,q={x:c0.x+ddx*co+ddy*si,y:c0.y-ddx*si+ddy*co};
   if(hx<0)L=Math.min(q.x,R-mw);if(hx>0)R=Math.max(q.x,L+mw);if(hy<0)T=Math.min(q.y,B-mh);if(hy>0)B=Math.max(q.y,T+mh);
+  if(hx&&hy&&!e.shiftKey){let k=Math.max((R-L)/g.r.w,(B-T)/g.r.h,mw/g.r.w,mh/g.r.h);const f0=g.fs||it.fs||14; // 角=枠と文字を一緒に拡大縮小(Shiftで枠だけ変更)
+   if(!it.af){const nf=Math.max(5,Math.min(300,Math.round(f0*k*2)/2));k=nf/f0;it.fs=nf;const ai=$('#afs');if(ai)ai.value=Math.round(nf)}
+   const nw2=g.r.w*k,nh2=g.r.h*k;if(hx<0)L=R-nw2;else R=L+nw2;if(hy<0)T=B-nh2;else B=T+nh2}
   const ox=(L+R)/2-c0.x,oy=(T+B)/2-c0.y,wc={x:c0.x+ox*co-oy*si,y:c0.y+ox*si+oy*co},nw=R-L,nh=B-T;it.r={x:wc.x-nw/2,y:wc.y-nh/2,w:nw,h:nh}}}
 // 新規作図
 function mkAnn(ty,p){const it={id:S.uid++,k:'n',ty,name:AN[ty],col:AD.col,sw:AD.sw,fs:AD.fs,ds:AD.ds,bo:AD.bo,txt:''},bh=Math.round(AD.fs*1.3+8);
@@ -1302,11 +1323,12 @@ class R{constructor(buf){this.dv=new DataView(buf);this.u8=new Uint8Array(buf);t
  b(){return this.dv.getUint8(this.p++)}
  w(){const v=this.dv.getUint16(this.p,true);this.p+=2;return v}
  d(){const v=this.dv.getUint32(this.p,true);this.p+=4;return v}
- f(){const v=this.dv.getFloat64(this.p,true);this.p+=8;return v}
+ f(){const v=this.dv.getFloat64(this.p,true);this.p+=8;if(!(Math.abs(v)<1e12))throw new Error('f');return v}
  str(){let n=this.b();if(n===0xFF){n=this.w();if(n===0xFFFF)n=this.d()}
-  if(n>1000000||this.p+n>this.len)throw new Error('str');
+  if(n>100000||this.p+n>this.len)throw new Error('str');
   const s=SJIS.decode(this.u8.subarray(this.p,this.p+n));this.p+=n;return s}}
 const PAPER={0:[1189,841],1:[841,594],2:[594,420],3:[420,297],4:[297,210],8:[840,594],9:[1260,594],10:[1680,594],11:[2100,594]};
+const KNOWN=new Set(['CDataSen','CDataEnko','CDataTen','CDataMoji','CDataSolid','CDataSunpou','CDataBlock','CDataList']);
 function header(r){
  const sig=String.fromCharCode(...r.u8.subarray(0,8));
  if(sig!=='JwwData.')throw new Error('JWWファイルではありません(先頭の識別子が違います)');
@@ -1319,17 +1341,35 @@ function tagName(u8,i){ // 完全クラスタグ(FFFF)の位置iからクラス�
  if(i+8>u8.length||u8[i]!==0xFF||u8[i+1]!==0xFF)return null;
  const L=u8[i+4]|(u8[i+5]<<8);if(L<5||L>24||i+6+L>u8.length)return null;
  let s='';for(let k=0;k<L;k++)s+=String.fromCharCode(u8[i+6+k]);return/^CData[A-Za-z]+$/.test(s)?s:null}
-function validTag(r,ctx,pos){ // posに次のオブジェクトの先頭タグが来ているか
+// posに次のオブジェクトの先頭タグが来ているか(共通ヘッダ:group4+penstyle1+color2+[width2]+layer2+glayer2)
+function validTag(r,ctx,pos){
  if(pos+2>r.len)return false;const t=r.u8[pos]|(r.u8[pos+1]<<8);
- if(t===0xFFFF)return !!tagName(r.u8,pos);
- if(t&0x8000){if(!ctx.cls[t&0x7FFF])return false;
-  const o=pos+2+(ctx.ver>=351?11:9);if(o+4>r.len)return false;
+ if(t===0xFFFF){const n=tagName(r.u8,pos);return !!n&&KNOWN.has(n)}
+ if(t&0x8000){const idx=t&0x7FFF;if(idx<1||idx>=ctx.map+8)return false;
+  const o=pos+2+(ctx.ver>=351?9:7);if(o+4>r.len)return false;
   const ly=r.u8[o]|(r.u8[o+1]<<8),gl=r.u8[o+2]|(r.u8[o+3]<<8);return ly<=15&&gl<=15}
  return false}
-function base(r,ctx){const g=r.d(),ps=r.b(),pc=r.w(),pw=ctx.ver>=351?r.w():0,ly=r.w(),gl=r.w(),fl=r.w();return{g,ps,pc,pw,ly,gl,fl}}
+function base(r,ctx){const g=r.d(),ps=r.b(),pc=r.w(),pw=ctx.ver>=351?r.w():0,ly=r.w(),gl=r.w(),fl=r.w();
+ if(ly>15||gl>15||pc>1000)throw new Error('base');return{g,ps,pc,pw,ly,gl,fl}}
 const sen=(r,ctx)=>{const o=base(r,ctx);o.k='L';o.x1=r.f();o.y1=r.f();o.x2=r.f();o.y2=r.f();return o};
 const ten=(r,ctx)=>{const o=base(r,ctx);o.k='P';o.x=r.f();o.y=r.f();r.d();if(o.ps===100){r.d();r.f();r.f()}return o};
 const moji=(r,ctx)=>{const o=base(r,ctx);o.k='T';o.shu=r.d();o.x=r.f();o.y=r.f();o.x2=r.f();o.y2=r.f();o.sx=r.f();o.sy=r.f();o.sp=r.f();o.deg=r.f();o.font=r.str();o.s=r.str();return o};
+function count(r){let n=r.w();if(n===0xFFFF)n=r.d();return n}
+const nameOk=s=>s.length<=120&&!/[\x00-\x08\x0e-\x1f]/.test(s);
+// ブロック定義(CDataList)の先頭は版により長さが違うため、位置をずらして「名前→件数→次のタグ」が成立する所を探す
+function listHead(r,ctx,o){
+ const p0=r.p,cand=[];
+ if(ctx.lsk!=null)cand.push(ctx.lsk);
+ for(const s of[8,20,12,16,4,0,24,28,32])if(!cand.includes(s))cand.push(s);
+ for(let s=0;s<=64;s++)if(!cand.includes(s))cand.push(s);
+ for(const pass of[1,2]){
+  for(const s of cand){
+   if(p0+s>=r.len)continue;r.p=p0+s;
+   try{const nm=r.str();if(!nameOk(nm))continue;const n=count(r);if(n>200000)continue;
+    if(pass===1&&!(n>0&&validTag(r,ctx,r.p)))continue;
+    if(pass===2&&!(n===0&&(s===ctx.lsk||ctx.lsk==null)))continue;
+    o.name=nm;o.n=n;ctx.lsk=s;return true}catch(e){}}}
+ r.p=p0;return false}
 function body(r,ctx,name){
  switch(name){
  case'CDataSen':return sen(r,ctx);
@@ -1337,41 +1377,76 @@ function body(r,ctx,name){
  case'CDataTen':return ten(r,ctx);
  case'CDataMoji':return moji(r,ctx);
  case'CDataSolid':{const o=base(r,ctx);o.k='S';o.p=[];for(let i=0;i<4;i++)o.p.push([r.f(),r.f()]);if(o.pc===10)o.col=r.d();return o}
- case'CDataSunpou':{const o=base(r,ctx);o.k='D';o.sen=sen(r,ctx);o.moji=moji(r,ctx);o.after=r.p;
-  if(ctx.ver>=420){r.w();sen(r,ctx);sen(r,ctx);ten(r,ctx);ten(r,ctx)}return o}
+ case'CDataSunpou':{const o=base(r,ctx);o.k='D';o.sen=sen(r,ctx);o.moji=moji(r,ctx);const a=r.p;
+  const ext=()=>{r.w();sen(r,ctx);sen(r,ctx);ten(r,ctx);ten(r,ctx)};
+  if(ctx.ver>=420){try{ext()}catch(e){r.p=a}
+   if(r.p<r.len-1&&!validTag(r,ctx,r.p)){const b=r.p;r.p=a;if(!validTag(r,ctx,a))r.p=b}}
+  return o}
  case'CDataBlock':{const o=base(r,ctx);o.k='B';o.x=r.f();o.y=r.f();o.sx=r.f();o.sy=r.f();o.rot=r.f();o.num=r.d();return o}
- case'CDataList':{const o=base(r,ctx);o.k='N';o.num=r.d();r.d();r.p+=16;o.name=r.str();o.list=[];readList(r,ctx,count(r),o.list);return o}
+ case'CDataList':{const o=base(r,ctx);o.k='N';o.num=r.d();
+  if(!listHead(r,ctx,o))throw new Error('CDataList');
+  o.list=[];readList(r,ctx,o.n,o.list);return o}
  }
  throw new Error('未対応のデータ種別 '+name)}
-function count(r){let n=r.w();if(n===0xFFFF)n=r.d();return n}
-function readObj(r,ctx){
- const t=r.w();if(t===0)return null;let name;
- if(t===0xFFFF){r.w();const L=r.w();let s='';for(let i=0;i<L;i++)s+=String.fromCharCode(r.b());ctx.cls[ctx.map++]=s;name=s}
- else if(t&0x8000){name=ctx.cls[t&0x7FFF];if(!name)throw new Error('class')}
+function readObj(r,ctx,last){
+ const t=r.w();if(t===0)return null;let name=null,idx=-1;
+ if(t===0xFFFF){r.w();const L=r.w();if(L<5||L>24)throw new Error('tag');let s='';for(let i=0;i<L;i++)s+=String.fromCharCode(r.b());
+  if(!/^CData[A-Za-z]+$/.test(s))throw new Error('tag');ctx.cls[ctx.map++]=s;name=s}
+ else if(t&0x8000){idx=t&0x7FFF;name=ctx.cls[idx]||null}
  else throw new Error('ref');
- ctx.map++;return body(r,ctx,name)}
-function nextTag(r,ctx,from){for(let i=from;i<r.len-8;i++)if(validTag(r,ctx,i))return i;return -1}
+ ctx.map++;
+ const start=r.p,names=name?[name]:[];
+ if(idx>=0)for(const k of new Set(Object.values(ctx.cls)))if(k!==name)names.push(k);
+ let first=null,fe=-1,err=null;
+ for(const nm of names){r.p=start;const s0=snapCtx(ctx);
+  try{const o=body(r,ctx,nm);
+   if(last||r.p>=r.len-1||validTag(r,ctx,r.p)){if(idx>=0)ctx.cls[idx]=nm;return o}
+   if(first===null){first=o;fe=r.p}else restoreCtx(ctx,s0)}
+  catch(e){err=err||e;restoreCtx(ctx,s0)}}
+ if(first!==null){r.p=fe;return first}
+ throw err||new Error('class')}
+const snapCtx=c=>({cls:{...c.cls},map:c.map,bad:c.bad,lsk:c.lsk,ne:c.errs.length});
+const restoreCtx=(c,s)=>{c.cls=s.cls;c.map=s.map;c.bad=s.bad;c.lsk=s.lsk;c.errs.length=s.ne};
+// from以降で「実際に読めて、その直後も正しいタグが続く」位置を探す
+function nextTag(r,ctx,from,maxDist){
+ const end=Math.min(r.len-8,maxDist===Infinity?r.len:from+maxDist);
+ for(let i=from;i<end;i++){if(!validTag(r,ctx,i))continue;
+  const s0=snapCtx(ctx),keep=r.p;let ok=false;
+  try{r.p=i;readObj(r,ctx,false);ok=validTag(r,ctx,r.p)||r.len-r.p<24}catch(e){ok=false}
+  restoreCtx(ctx,s0);r.p=keep;if(ok)return i}
+ return -1}
 function readList(r,ctx,n,out){
- for(let i=0;i<n&&r.p<r.len-2;i++){const p0=r.p;let o=null,ok=true;
-  try{o=readObj(r,ctx)}catch(e){ok=false}
-  if(ok&&o&&o.k==='D'&&!validTag(r,ctx,r.p)&&i<n-1){ok=false;r.p=o.after}
+ for(let i=0;i<n&&r.p<r.len-2;i++){
+  const p0=r.p,last=i===n-1;let o=null,ok=true;
+  try{o=readObj(r,ctx,last)}catch(e){ok=false;if(ctx.errs.length<6)ctx.errs.push(e.message+'@'+p0)}
+  if(ok&&!last&&!validTag(r,ctx,r.p)){ // 余分な付加データがある場合は読み飛ばして次へ
+   const q=nextTag(r,ctx,r.p,256);
+   if(q>=0){if(o)out.push(o);ctx.skipped++;r.p=q;continue}
+   ok=false}
   if(ok){if(o)out.push(o);continue}
-  // 読み取り失敗→次のオブジェクトの先頭まで読み飛ばし
-  ctx.bad++;const q=nextTag(r,ctx,(o&&o.after?o.after:p0+2));if(q<0){r.p=r.len;break}
-  if(o&&o.k==='D'){out.push(o)}r.p=q}}
+  ctx.bad++;const q=nextTag(r,ctx,p0+2,Infinity);if(q<0){r.p=r.len;break}r.p=q}}
+function findBlocks(r,ctx,from){
+ const u8=r.u8,blocks=[];
+ const attempt=(pos)=>{const s0=snapCtx(ctx);r.p=pos;const defs=[];
+  try{const nb=count(r);if(nb>0&&nb<100000)readList(r,ctx,nb,defs)}catch(e){}
+  const ls=defs.filter(d=>d.k==='N');if(ls.length)return ls;restoreCtx(ctx,s0);return null};
+ let got=attempt(from);
+ if(!got){ // 位置が合わない場合: 完全タグ CDataList を探し、その直前の件数から読む
+  for(let i=Math.max(2,from-8);i<r.len-8;i++){if(tagName(u8,i)==='CDataList'){got=attempt(i-2);if(got)break}}}
+ return got||[]}
 function parse(buf){
  const r=new R(buf),H=header(r),u8=r.u8;let st=-1;
- for(let i=12;i<u8.length-8;i++){if(u8[i]===0xFF&&u8[i+1]===0xFF&&tagName(u8,i)){st=i;break}}
- if(st<2)throw new Error('図形データが見つかりません(未対応バージョンの可能性)');
- const ctx={cls:{},map:1,ver:H.ver,bad:0},ents=[],blocks=[];
+ for(let i=12;i<u8.length-8;i++){if(u8[i]===0xFF&&u8[i+1]===0xFF){const nm=tagName(u8,i);if(nm&&KNOWN.has(nm)){st=i;break}}}
+ if(st<2)throw new Error('図形データが見つかりません(未対応バージョン、または図形のないファイル)');
+ const ctx={cls:{},map:1,ver:H.ver,bad:0,skipped:0,errs:[],lsk:null},ents=[];
  r.p=st;const n=u8[st-2]|(u8[st-1]<<8);
  readList(r,ctx,n,ents);
- try{ // ブロック定義
-  let q=r.p,bt=-1;
-  for(let i=q;i<r.len-8;i++){if(tagName(u8,i)==='CDataList'){bt=i;break}}
-  if(bt>=2){r.p=bt-2;const nb=count(r),defs=[];readList(r,ctx,nb,defs);defs.forEach(d=>{if(d.k==='N')blocks.push(d)})}
- }catch(e){}
- return{H,ents,blocks,bad:ctx.bad}}
+ const entBad=ctx.bad;let blocks=[];
+ try{blocks=findBlocks(r,ctx,r.p)}catch(e){}
+ const stat={};const cnt=l=>l.forEach(e=>{stat[e.k]=(stat[e.k]||0)+1;if(e.k==='N')cnt(e.list)});cnt(ents);
+ const bstat={};blocks.forEach(b=>b.list.forEach(e=>{bstat[e.k]=(bstat[e.k]||0)+1}));
+ const nref=ents.filter(e=>e.k==='B').length;
+ return{H,ents,blocks,bad:ctx.bad,entBad,declared:n,stat,bstat,nref,errs:ctx.errs,skipped:ctx.skipped}}
 // ---- 平坦化 ----
 const mul=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]];
 const ap=(M,x,y)=>[M[0]*x+M[2]*y+M[4],M[1]*x+M[3]*y+M[5]];
@@ -1507,7 +1582,11 @@ async function loadJww(f){
    pw=land?LP:LP*cv.width/cv.height,ph=land?LP*cv.height/cv.width:LP,pdf=JWW.makePdf(jpg,cv.width,cv.height,pw,ph);
   if(!await loadPdfBuf(pdf.buffer,f.name.replace(/\.jww$/i,'')+'.pdf'))return;
   setN(res.Nprime);
-  q('#scInfo').insertAdjacentHTML('beforeend','<br>✔ JWW「'+f.name.replace(/[<>&]/g,'')+'」をPDF化して表示(図形'+res.prims+'個/縮尺 1/'+res.Nprime+' を自動設定)'+(model.bad?'<br>※一部の図形(寸法補助線など)は読み飛ばしました':''))
+  const KN={L:'線',A:'円弧',P:'点',T:'文字',S:'塗り',D:'寸法',B:'ブロック'},ds=Object.entries(model.stat||{}).filter(([k])=>KN[k]).map(([k,v])=>KN[k]+v).join(' ');
+  let warn='';if(model.nref>0&&!model.blocks.length)warn+='<br>⚠ ブロック定義が見つからず、部品(ブロック)図形は表示できていません';
+  if(model.bad)warn+='<br>⚠ '+model.bad+'個の図形が未対応データのため読み飛ばされました';
+  window.__jww=model;if(model.errs&&model.errs.length)console.warn('JWW読込メモ',model.errs);console.log('JWW',{ver:model.H.ver,declared:model.declared,stat:model.stat,blockDefs:model.blocks.length,bad:model.bad});
+  q('#scInfo').insertAdjacentHTML('beforeend','<br>✔ JWW「'+f.name.replace(/[<>&]/g,'')+'」をPDF化して表示(図形'+res.prims+'個/縮尺 1/'+res.Nprime+' を自動設定)<br><span class="small">内訳: '+ds+' / ブロック定義'+model.blocks.length+'個</span>'+warn)
  }catch(err){alert('JWWを読み込めませんでした:\n'+err.message)}}
 function handleFiles(fs,e){
  const inW=e&&e.target&&e.target.closest&&e.target.closest('#wrap'),p=inW?pt(e):null;let n=0;
