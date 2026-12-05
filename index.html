@@ -1884,4 +1884,59 @@ props=function(){
  if(lastId!==it.id){place(it);lastId=it.id}};
 })();
 </script>
+<script>
+/* ---- PDF保存(A4 / A3) ---- */
+(function(){
+const enc=new TextEncoder();
+function buildPdf(jpg,pw,ph,iw,ih,x,y,w,h){
+ const parts=[],offs=[];let len=0;
+ const add=d=>{const u=typeof d==='string'?enc.encode(d):d;parts.push(u);len+=u.length};
+ const obj=(n,body)=>{offs[n]=len;add(n+' 0 obj\n');body();add('\nendobj\n')};
+ add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+ obj(1,()=>add('<< /Type /Catalog /Pages 2 0 R >>'));
+ obj(2,()=>add('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+ obj(3,()=>add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw.toFixed(2)+' '+ph.toFixed(2)+'] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>'));
+ obj(4,()=>{add('<< /Type /XObject /Subtype /Image /Width '+iw+' /Height '+ih+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.length+' >>\nstream\n');add(jpg);add('\nendstream')});
+ const cs='q '+w.toFixed(2)+' 0 0 '+h.toFixed(2)+' '+x.toFixed(2)+' '+y.toFixed(2)+' cm /Im0 Do Q';
+ obj(5,()=>add('<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream'));
+ const xr=len;let t='xref\n0 6\n0000000000 65535 f \n';
+ for(let i=1;i<=5;i++)t+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+ add(t+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF');
+ const out=new Uint8Array(len);let p=0;parts.forEach(u=>{out.set(u,p);p+=u.length});return out}
+async function savePdf(size){
+ const btns=document.querySelectorAll('[data-px]');btns.forEach(b=>b.disabled=true);
+ try{
+  annEditEnd();draw(false);
+  let bg=null;try{bg=await bgCanvas(6000)}catch(e){bg=null}
+  const B=bg||cv,x=new XMLSerializer().serializeToString(sv).replace(/^(<svg[^>]*>)/,m=>m+$('#defs defs').outerHTML);
+  const land=S.W>=S.H,A=size==='A3'?[841.89,1190.55]:[595.28,841.89];
+  const pw=land?A[1]:A[0],ph=land?A[0]:A[1];
+  const dpi=300,iw=Math.round(pw/72*dpi),ih=Math.round(ph/72*dpi);   // 用紙全面に300dpi
+  const sc=Math.min(pw/S.W,ph/S.H),dw=S.W*sc/pw*iw,dh=S.H*sc/ph*ih,dx=(iw-dw)/2,dy=(ih-dh)/2;
+  const im=new Image();
+  await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;
+   im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x.replace('<svg','<svg width="'+Math.round(dw)+'" height="'+Math.round(dh)+'"'))});
+  const c=document.createElement('canvas');c.width=iw;c.height=ih;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,iw,ih);g.imageSmoothingQuality='high';
+  g.drawImage(B,dx,dy,dw,dh);g.drawImage(im,dx,dy,dw,dh);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));
+  if(!blob)throw new Error('jpeg');
+  const jpg=new Uint8Array(await blob.arrayBuffer());
+  const pdf=buildPdf(jpg,pw,ph,iw,ih,dx/iw*pw,(ih-dy-dh)/ih*ph,dw/iw*pw,dh/ih*ph);
+  const so=document.querySelector('#siteSel');
+  let nm=(so&&so.selectedOptions[0]?so.selectedOptions[0].textContent:'仮設計画図').replace(/[\\/:*?"<>|\s]+/g,'_').replace(/^_+|_+$/g,'')||'仮設計画図';
+  const d=new Date(),ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  const url=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'})),a=document.createElement('a');
+  a.href=url;a.download=nm+'_'+size+'_'+ds+'.pdf';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+ }catch(e){console.error(e);alert('PDFの作成に失敗しました。背景PDFが大きすぎる場合は、画面を縮小してもう一度お試しください。')}
+ finally{draw();btns.forEach(b=>b.disabled=false)}}
+const mkBtn=(sz,cls)=>{const b=document.createElement('button');b.type='button';b.dataset.px=sz;b.textContent='PDF保存 '+sz;b.title='図面全体を'+sz+'サイズのPDFで保存';b.onclick=()=>savePdf(sz);return b};
+const prt=document.querySelector('#prt');
+if(prt&&prt.parentNode){prt.parentNode.insertBefore(mkBtn('A3'),prt.nextSibling);prt.parentNode.insertBefore(mkBtn('A4'),prt.nextSibling)}
+const qp=document.querySelector('#qbar [data-q="prt"]');
+if(qp&&qp.parentNode){qp.parentNode.appendChild(mkBtn('A4'));qp.parentNode.appendChild(mkBtn('A3'))}
+window.savePdf=savePdf;
+})();
+</script>
 </body></html>
