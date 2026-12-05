@@ -1749,11 +1749,42 @@ const area=e=>{try{const b=e.getBBox();return b.width*b.height}catch(_){return 0
 const closed=e=>{const t=e.tagName.toLowerCase();if(t==='rect'||t==='circle'||t==='ellipse'||t==='polygon')return true;return t==='path'&&/[zZ]\s*$/.test((e.getAttribute('d')||'').trim())};
 const hex=(c,fb)=>{const m=c&&c.match(/^rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/);return m?'#'+[m[1],m[2],m[3]].map(n=>(+n).toString(16).padStart(2,'0')).join(''):fb};
 const gEl=it=>sv.querySelector('g.it[data-id="'+it.id+'"]');
-function inlineUse(g){g.querySelectorAll('use').forEach(u=>{
+function inlineUse(g){const ws=[];g.querySelectorAll('use').forEach(u=>{
  if(u.closest('[data-h]'))return;
  const id=(u.getAttribute('href')||u.getAttribute('xlink:href')||'').replace(/^#/,''),src=id&&document.getElementById(id);if(!src)return;
  const w=document.createElementNS('http://www.w3.org/2000/svg','g');w.innerHTML=src.innerHTML;
- const t=src.getAttribute('transform');if(t)w.setAttribute('transform',t);u.replaceWith(w)})}
+ const t=src.getAttribute('transform');if(t)w.setAttribute('transform',t);u.replaceWith(w);ws.push(w)});return ws}
+/* 塗りが輪郭線の外へはみ出す図形用:線画から外形(シルエット)を作り、塗りをその内側に制限する */
+const MC={};
+function p2d(e){const t=e.tagName.toLowerCase(),n=a=>parseFloat(e.getAttribute(a))||0;
+ if(t==='path')return new Path2D(e.getAttribute('d')||'');
+ const p=new Path2D();
+ if(t==='rect')p.rect(n('x'),n('y'),n('width'),n('height'));
+ else if(t==='circle')p.arc(n('cx'),n('cy'),n('r'),0,7);
+ else if(t==='ellipse')p.ellipse(n('cx'),n('cy'),n('rx'),n('ry'),0,0,7);
+ else if(t==='line'){p.moveTo(n('x1'),n('y1'));p.lineTo(n('x2'),n('y2'))}
+ else{const q=(e.getAttribute('points')||'').trim().split(/[\s,]+/).map(Number);for(let i=0;i+1<q.length;i+=2)i?p.lineTo(q[i],q[i+1]):p.moveTo(q[i],q[i+1]);if(t==='polygon')p.closePath()}
+ return p}
+function silhouette(key,w,fe){
+ if(key in MC)return MC[key];
+ let res=null;
+ try{
+  const bb=w.getBBox(),m=8,bx=bb.x-m,by=bb.y-m,bw=bb.width+2*m,bh=bb.height+2*m,sc=Math.min(1100/bw,1100/bh),cw=Math.ceil(bw*sc),ch=Math.ceil(bh*sc);
+  const mk=()=>{const c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d',{willReadFrequently:true});x.setTransform(sc,0,0,sc,-bx*sc,-by*sc);return[c,x]};
+  const[c1,x1]=mk();x1.lineWidth=7/sc;x1.lineJoin='round';x1.lineCap='round';x1.strokeStyle='#000';
+  w.querySelectorAll('path,rect,circle,ellipse,polygon,polyline,line').forEach(e=>{if(e.closest(SKIP))return;const cs=getComputedStyle(e);if(NF(cs.stroke))return;x1.stroke(p2d(e))});
+  const d1=x1.getImageData(0,0,cw,ch).data,out=new Uint8Array(cw*ch),st=[0];out[0]=1;
+  while(st.length){const i=st.pop(),x=i%cw,y=(i-x)/cw;
+   for(const j of[x>0?i-1:-1,x<cw-1?i+1:-1,y>0?i-cw:-1,y<ch-1?i+cw:-1])if(j>=0&&!out[j]&&d1[j*4+3]<20){out[j]=1;st.push(j)}}
+  const[c2,x2]=mk();x2.fillStyle='#000';x2.fill(p2d(fe),(fe.getAttribute('fill-rule')==='evenodd')?'evenodd':'nonzero');
+  const d2=x2.getImageData(0,0,cw,ch).data;let tot=0,bad=0;
+  for(let i=0;i<cw*ch;i++)if(d2[i*4+3]>127){tot++;if(out[i])bad++}
+  if(tot&&bad/tot>0.02){
+   const c3=document.createElement('canvas');c3.width=cw;c3.height=ch;const x3=c3.getContext('2d'),im=x3.createImageData(cw,ch);
+   for(let i=0;i<cw*ch;i++)if(!out[i]){im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=im.data[i*4+3]=255}
+   x3.putImageData(im,0,0);res={url:c3.toDataURL(),x:bx,y:by,w:bw,h:bh}}
+ }catch(e){console.error(e)}
+ return MC[key]=res}
 function analyze(g){
  const A={stroked:[],filled:[],cand:[],main:[],native:false,lineHex:'#222222',fillHex:'#cccccc'};
  let bs=-1,bf=-1,mf=null,mfh=null;
@@ -1769,7 +1800,7 @@ function analyze(g){
  return A}
 function applySty(it){
  const s=it.sty,g=s&&gEl(it);if(!g)return;
- inlineUse(g);
+ const ws=inlineUse(g);
  const A=analyze(g);INFO.set(it,{native:A.native,lineHex:A.lineHex,fillHex:A.fillHex});
  const lw=s.lw&&s.lw!=1?s.lw:0;
  A.stroked.forEach(o=>{const st=o.e.style;
@@ -1777,7 +1808,14 @@ function applySty(it){
   if(lw)st.setProperty('stroke-width',(o.sw*lw).toFixed(2))});
  if(A.native){
   if(s.fo===false)A.main.forEach(e=>e.style.setProperty('fill','transparent'));
-  else A.main.forEach(e=>{if(s.fc)e.style.setProperty('fill',s.fc);if(s.tr)e.style.setProperty('fill-opacity',String(1-s.tr/100))});
+  else{A.main.forEach(e=>{if(s.fc)e.style.setProperty('fill',s.fc);if(s.tr)e.style.setProperty('fill-opacity',String(1-s.tr/100))});
+   if(ws.length&&A.main.length){const fe=A.main.slice().sort((a,b)=>area(b)-area(a))[0],w=ws.find(x=>x.contains(fe));
+    if(w&&/^(path|polygon)$/i.test(fe.tagName)){const m=silhouette(it.t,w,fe);
+     if(m){const NS='http://www.w3.org/2000/svg',id='pxm_'+it.id,mk=document.createElementNS(NS,'mask');
+      mk.setAttribute('id',id);mk.setAttribute('maskUnits','userSpaceOnUse');
+      ['x','y','width','height'].forEach((a,i)=>mk.setAttribute(a,[m.x,m.y,m.w,m.h][i]));
+      mk.innerHTML='<image href="'+m.url+'" x="'+m.x+'" y="'+m.y+'" width="'+m.w+'" height="'+m.h+'" preserveAspectRatio="none"/>';
+      w.insertBefore(mk,w.firstChild);A.main.forEach(e=>{if(/^(path|polygon)$/i.test(e.tagName))e.setAttribute('mask','url(#'+id+')')})}}}}
  }else if(s.fo===true){
   A.cand.forEach(e=>{e.style.setProperty('fill',s.fc||A.lineHex);e.style.setProperty('fill-opacity',String(1-(s.tr||0)/100))});
  }}
