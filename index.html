@@ -1705,4 +1705,145 @@ const pi=q('#pdf'),oldCh=pi.onchange;
 pi.onchange=function(e){const f=e.target.files[0];if(f&&/\.jww$/i.test(f.name)){e.target.value='';loadJww(f);return}return oldCh.call(this,e)};
 })();
 </script>
+<style id="pxCss">
+#pbox{right:auto;width:264px;padding:0;overflow:hidden}
+#pbox #props{padding:8px 10px 10px;max-height:calc(70vh - 34px);overflow:auto}
+#pdrag{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;cursor:move;user-select:none;-webkit-user-select:none;touch-action:none;background:rgba(120,120,120,.18);border-bottom:1px solid var(--bd);font-size:12px;font-weight:700}
+#pdrag span:last-child{font-weight:400;opacity:.65;font-size:10px;white-space:nowrap}
+#pdt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pxr{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:12px}
+.pxr>label:first-child{width:64px;flex:none}
+.pxr input[type=range]{flex:1;min-width:0}
+.pxr input[type=color]{width:46px;height:26px;padding:0}
+.pxr input[type=checkbox]{width:auto}
+.pxr b{min-width:40px;text-align:right;font-size:11px;font-weight:600}
+.pxr.dim{opacity:.45}
+.pxo{margin-top:8px;border-top:1px solid var(--bd);padding-top:6px}
+.pxo summary{cursor:pointer;font-size:11px;opacity:.75}
+#pxrs{margin-top:4px;font-size:11px}
+</style>
+<script>
+(function(){
+const pbox=$('#pbox'),PR=$('#props');
+if(!pbox||!PR||typeof props!=='function'||typeof draw!=='function')return;
+/* ---- ヘッダ(ドラッグ移動) ---- */
+const hd=document.createElement('div');hd.id='pdrag';
+hd.innerHTML='<span id="pdt"></span><span>ドラッグで移動</span>';
+pbox.insertBefore(hd,PR);
+hd.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ const r=pbox.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
+ try{hd.setPointerCapture(e.pointerId)}catch(_){}
+ const mv=ev=>{const W=pbox.offsetWidth;
+  const x=Math.min(Math.max(60-W,ev.clientX-dx),innerWidth-60),y=Math.min(Math.max(0,ev.clientY-dy),innerHeight-30);
+  pbox.style.left=x+'px';pbox.style.top=y+'px';pbox.style.right='auto'};
+ const up=()=>{hd.removeEventListener('pointermove',mv);hd.removeEventListener('pointerup',up);hd.removeEventListener('pointercancel',up)};
+ hd.addEventListener('pointermove',mv);hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up);
+ e.preventDefault()});
+
+/* ---- 図形の線・塗りを後から上書きする共通処理 ---- */
+const SEL='path,rect,circle,ellipse,line,polyline,polygon',SKIP='[data-h],[pointer-events="none"],clipPath,defs,mask,pattern,text';
+const INFO=new WeakMap();
+const NF=v=>!v||v==='none'||/^rgba\(\s*\d+,\s*\d+,\s*\d+,\s*0\s*\)$/.test(v);
+const area=e=>{try{const b=e.getBBox();return b.width*b.height}catch(_){return 0}};
+const closed=e=>{const t=e.tagName.toLowerCase();if(t==='rect'||t==='circle'||t==='ellipse'||t==='polygon')return true;return t==='path'&&/[zZ]\s*$/.test((e.getAttribute('d')||'').trim())};
+const hex=(c,fb)=>{const m=c&&c.match(/^rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/);return m?'#'+[m[1],m[2],m[3]].map(n=>(+n).toString(16).padStart(2,'0')).join(''):fb};
+const gEl=it=>sv.querySelector('g.it[data-id="'+it.id+'"]');
+function inlineUse(g){g.querySelectorAll('use').forEach(u=>{
+ if(u.closest('[data-h]'))return;
+ const id=(u.getAttribute('href')||u.getAttribute('xlink:href')||'').replace(/^#/,''),src=id&&document.getElementById(id);if(!src)return;
+ const w=document.createElementNS('http://www.w3.org/2000/svg','g');w.innerHTML=src.innerHTML;
+ const t=src.getAttribute('transform');if(t)w.setAttribute('transform',t);u.replaceWith(w)})}
+function analyze(g){
+ const A={stroked:[],filled:[],cand:[],main:[],native:false,lineHex:'#222222',fillHex:'#cccccc'};
+ let bs=-1,bf=-1,mf=null,mfh=null;
+ [...g.querySelectorAll(SEL)].filter(e=>!e.closest(SKIP)).forEach(e=>{
+  const cs=getComputedStyle(e),f=cs.fill,s=cs.stroke,t=e.tagName.toLowerCase(),a=area(e);
+  const lp=t!=='line'&&!NF(f)&&!NF(s)&&f===s;
+  if(!NF(s)){A.stroked.push({e,sw:parseFloat(cs.strokeWidth)||1,lp});
+   if(!lp&&a>bs){const h=hex(s,'#222222');if(h!=='#f59e0b'){bs=a;A.lineHex=h}}}
+  if(t==='line')return;
+  if(!NF(f)&&!/^url/.test(f)&&!lp){A.filled.push({e,f});if(a>bf){bf=a;mf=f;mfh=hex(f,'#cccccc')}}
+  else if(NF(f)&&closed(e))A.cand.push(e)});
+ if(A.filled.length){A.native=true;A.main=A.filled.filter(x=>x.f===mf).map(x=>x.e);A.fillHex=mfh}else A.fillHex=A.lineHex;
+ return A}
+function applySty(it){
+ const s=it.sty,g=s&&gEl(it);if(!g)return;
+ inlineUse(g);
+ const A=analyze(g);INFO.set(it,{native:A.native,lineHex:A.lineHex,fillHex:A.fillHex});
+ const lw=s.lw&&s.lw!=1?s.lw:0;
+ A.stroked.forEach(o=>{const st=o.e.style;
+  if(s.lc){st.setProperty('stroke',s.lc);if(o.lp)st.setProperty('fill',s.lc)}
+  if(lw)st.setProperty('stroke-width',(o.sw*lw).toFixed(2))});
+ if(A.native){
+  if(s.fo===false)A.main.forEach(e=>e.style.setProperty('fill','transparent'));
+  else A.main.forEach(e=>{if(s.fc)e.style.setProperty('fill',s.fc);if(s.tr)e.style.setProperty('fill-opacity',String(1-s.tr/100))});
+ }else if(s.fo===true){
+  A.cand.forEach(e=>{e.style.setProperty('fill',s.fc||A.lineHex);e.style.setProperty('fill-opacity',String(1-(s.tr||0)/100))});
+ }}
+const _d=draw;
+draw=function(){const r=_d.apply(this,arguments);
+ try{for(const it of S.items)if(it.sty)applySty(it)}catch(e){console.error(e)}return r};
+
+/* ---- 表示位置:選択図形の脇 ---- */
+let lastId=null;
+function place(it){
+ const g=gEl(it);if(!g)return;
+ const r=g.getBoundingClientRect(),W=pbox.offsetWidth,H=pbox.offsetHeight,gap=12,vw=innerWidth,vh=innerHeight;
+ let x=r.right+gap;
+ if(x+W>vw-8){x=r.left-W-gap;if(x<8)x=Math.max(8,vw-W-8)}
+ const y=Math.max(8,Math.min(r.top,vh-H-8));
+ pbox.style.left=x+'px';pbox.style.top=y+'px';pbox.style.right='auto'}
+
+/* ---- 書式パネル ---- */
+const NN={text:'文字',arrow:'矢印',call:'引出線文字',cloud:'雲形'};
+function stylePanel(it,g){
+ const inf=(it.sty&&INFO.get(it))||(g?analyze(g):{native:false,lineHex:'#222222',fillHex:'#222222'});
+ const s=it.sty||{},lw=s.lw||1,lc=s.lc||inf.lineHex,fo=s.fo!==undefined?s.fo:inf.native,fc=s.fc||inf.fillHex,tr=s.tr||0;
+ const d=document.createElement('div');
+ d.innerHTML=
+ '<div class="pxr"><label>線の太さ</label><input type="range" id="pxlw" min="0.25" max="8" step="0.25" value="'+lw+'"><b id="pxlwv">'+(+lw).toFixed(2).replace(/\.?0+$/,'')+'倍</b></div>'+
+ '<div class="pxr"><label>線の色</label><input type="color" id="pxlc" value="'+lc+'"></div>'+
+ '<div class="pxr"><label>塗りつぶし</label><label style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="pxfo"'+(fo?' checked':'')+'>あり</label></div>'+
+ '<div class="pxr pxf'+(fo?'':' dim')+'"><label>塗りの色</label><input type="color" id="pxfc" value="'+fc+'"></div>'+
+ '<div class="pxr pxf'+(fo?'':' dim')+'"><label>塗りの透過</label><input type="range" id="pxtr" min="0" max="100" step="5" value="'+tr+'"><b id="pxtrv">'+tr+'%</b></div>'+
+ '<div id="pxrs"><button type="button" id="pxrst">書式を元に戻す</button></div>';
+ const q=x=>d.querySelector(x);
+ const set=(k,v)=>{const o=it.sty||(it.sty={});if(v===undefined)delete o[k];else o[k]=v;if(!Object.keys(o).length)delete it.sty;draw()};
+ const dim=on=>d.querySelectorAll('.pxf').forEach(r=>r.classList.toggle('dim',!on));
+ const turnOn=()=>{if(!q('#pxfo').checked){q('#pxfo').checked=true;set('fo',true);dim(true)}};
+ q('#pxlw').oninput=e=>{const v=+e.target.value;q('#pxlwv').textContent=v+'倍';set('lw',v===1?undefined:v)};
+ q('#pxlc').oninput=e=>set('lc',e.target.value);
+ q('#pxfo').onchange=e=>{const on=e.target.checked;if(on&&!(it.sty&&it.sty.fc)){const o=it.sty||(it.sty={});o.fc=q('#pxfc').value}set('fo',on);dim(on)};
+ q('#pxfc').oninput=e=>{turnOn();set('fc',e.target.value)};
+ q('#pxtr').oninput=e=>{const v=+e.target.value;q('#pxtrv').textContent=v+'%';turnOn();set('tr',v||undefined)};
+ q('#pxrst').onclick=()=>{delete it.sty;draw();props()};
+ return d}
+const KILL=['#b90','#bdup','#bdel','#wdup','#wdel','#olre'];
+const _p=props;
+props=function(){
+ _p.apply(this,arguments);
+ const it=S.items.find(i=>i.id==S.sel);
+ if(!it){lastId=null;return}
+ pbox.style.display='block';
+ $('#pdt').textContent=it.k==='n'?(NN[it.ty]||'注釈'):(it.name||'図形');
+ if(it.k!=='i'){
+  if(it.k==='o'&&(it.lc||(it.lw&&it.lw!=1))){const o=it.sty||(it.sty={});if(it.lc)o.lc=it.lc;if(it.lw&&it.lw!=1)o.lw=it.lw;delete it.lc;delete it.lw;draw()}
+  const old=document.createElement('div');
+  if(it.k!=='n')[...PR.childNodes].forEach(k=>old.appendChild(k));
+  PR.innerHTML='';
+  /* 指定された項目(長さ・幅・角度・回転・複製・削除・文字サイズ・文字位置リセット等)を除去 */
+  KILL.forEach(x=>{const el=old.querySelector(x);if(el)el.remove()});
+  ['input[data-k="l"]','input[data-k="w"]','input[data-k="a"]','#olfs','#olc'].forEach(x=>{const el=old.querySelector(x);if(el)(el.closest('.row')||el).remove()});
+  old.querySelectorAll('.small').forEach(el=>{if(/●をドラッグ|線の色・太さを変更|色・線幅・矢じり/.test(el.textContent))el.remove()});
+  old.querySelectorAll('.row').forEach(r=>{if(!r.querySelector('input,select,button,textarea'))r.remove()});
+  old.querySelectorAll('b').forEach(b=>{if(b.parentNode===old&&b.textContent===it.name)b.remove()});
+  PR.appendChild(stylePanel(it,gEl(it)));
+  if(old.querySelector('input,select,button')){
+   const det=document.createElement('details');det.className='pxo';det.innerHTML='<summary>その他の設定</summary>';
+   [...old.childNodes].forEach(k=>det.appendChild(k));PR.appendChild(det)}
+ }
+ if(lastId!==it.id){place(it);lastId=it.id}};
+})();
+</script>
 </body></html>
