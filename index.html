@@ -524,10 +524,14 @@ S.pts=[];S.mode='sel';mode();props()}
 $('#scafBtn').onclick=()=>{S.mode='scaf';S.pts=[];mode()};$('#scafOk').onclick=fin;$('#scafNg').onclick=()=>{S.pts=[];S.mode='sel';mode()};
 // ---- カラーコーン(線を引いて自動配置)
 const CB=24.5;
+// 既定値(コーンの大きさ・破線の太さ)。ポップアップ/ツールバーで一度設定すると、以後に置くコーン・破線にも反映し、ブラウザにも保存する
+const CD=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('kasetsu.cone')||'{}')}catch(e){}const sz=+o.sz,lw=+o.lw;return{sz:sz>=.1&&sz<=10?sz:1,lw:lw>=.25&&lw<=8?lw:1}})();
+const cdSave=()=>{try{localStorage.setItem('kasetsu.cone',JSON.stringify(CD))}catch(e){}};
+const CLW=1.2,coneLw=l=>l&&l.lw>0?l.lw:1;
 function conePos(id){const c=S.items.find(i=>i.id==id);return c?{x:c.x,y:c.y}:null}
 // a→b を等分(間隔は設定値以内。+10%まで許容)した点列。aは含まず、bを含む
 function segPts(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y),sp=Math.max(300,+$('#csp').value||2000),n=Math.max(1,Math.ceil(d*S.mpp*1000/sp-.1)),r=[];for(let i=1;i<=n;i++)r.push({x:a.x+(b.x-a.x)*i/n,y:a.y+(b.y-a.y)*i/n});return r}
-function mkCone(p){const t=T.find(t=>t[1]=='cone'),y=SYM.cone,it={id:S.uid++,k:'o',t:'cone',name:t[2],w:y.W*coneScale(),l:y.L*coneScale(),rad:0,pv:null,c:t[5],o:null,x:p.x,y:p.y,a:0};S.items.push(it);return it}
+function mkCone(p,ref){const t=T.find(t=>t[1]=='cone'),y=SYM.cone,it={id:S.uid++,k:'o',t:'cone',name:t[2],w:ref?ref.w:y.W*coneScale(),l:ref?ref.l:y.L*coneScale(),rad:0,pv:null,c:t[5],o:null,x:p.x,y:p.y,a:0};if(ref&&ref.sty)it.sty=Object.assign({},ref.sty);S.items.push(it);return it}
 // 位置(x,y)=コーン台座の中心(接地点)。文字は表示しない
 function coneSvg(it,on){const y=SYM.cone,m=S.mpp,w=it.l/m,hh=it.w/m,sx=w/y.w,sy=hh/y.h,by=(CB-y.h/2)*sy;
 return `<g class="it" data-id="${it.id}" transform="translate(${it.x} ${it.y})"><rect x="${-w/2-5}" y="${-by-hh/2-5}" width="${w+10}" height="${hh+10}" fill="transparent"/><g transform="translate(0 ${-by}) scale(${sx} ${sy}) translate(${-y.w/2} ${-y.h/2})"><use href="#s_cone"/></g>${on?`<rect x="${-w/2-2}" y="${-by-hh/2-2}" width="${w+4}" height="${hh+4}" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="5 3" pointer-events="none"/>`:''}</g>`}
@@ -535,7 +539,7 @@ const CDASH='10 3 2 3 2 3';
 const coneLy=it=>{const y=SYM.cone,hh=it.w/S.mpp,sy=hh/y.h;return -(CB-y.h/2)*sy-hh/4};
 function coneLines(){const mp=new Map(S.items.map(i=>[i.id,i]));S.lines=S.lines.filter(l=>l.ids.some(id=>mp.has(id)));let s='';
 for(const l of S.lines){const ps=l.ids.map(id=>mp.get(id)).filter(Boolean);if(ps.length<2)continue;
-s+=`<polyline points="${ps.map(p=>p.x+','+(p.y+coneLy(p))).join(' ')}" fill="none" stroke="#e11d1d" stroke-width="1.2" stroke-dasharray="${CDASH}" stroke-linejoin="round" pointer-events="none"/>`;
+s+=`<polyline points="${ps.map(p=>p.x+','+(p.y+coneLy(p))).join(' ')}" fill="none" stroke="#e11d1d" stroke-width="${(CLW*coneLw(l)).toFixed(2)}" stroke-dasharray="${coneDash(coneLw(l))}" stroke-linejoin="round" pointer-events="none"/>`;
 const bp=coneBp(l);for(let i=0;i<bp.length-1;i++){const q=l.ids.slice(bp[i],bp[i+1]+1).map(id=>mp.get(id)).filter(Boolean);if(q.length<2)continue;const pts=q.map(p=>p.x+','+(p.y+coneLy(p))).join(' ');
 if(S.ss&&S.ss.l==l.id&&S.ss.i==i)s+=`<polyline points="${pts}" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linecap="round" opacity=".7" pointer-events="none"/>`;
 if(S.mode=='sel')s+=`<polyline data-seg="${l.id}:${i}" points="${pts}" fill="none" stroke="transparent" stroke-width="12" pointer-events="stroke" style="cursor:move"/>`}}
@@ -543,7 +547,7 @@ return s}
 function coneBp(l){if(l.bp&&l.bp.length>1)return l.bp;const P=l.ids.map(conePos),r=[0];for(let i=1;i<P.length-1;i++){if(!P[i-1]||!P[i]||!P[i+1])continue;const a=Math.atan2(P[i].y-P[i-1].y,P[i].x-P[i-1].x),b=Math.atan2(P[i+1].y-P[i].y,P[i+1].x-P[i].x);let d=Math.abs(a-b);d=Math.min(d,2*Math.PI-d);if(d>.05)r.push(i)}r.push(P.length-1);return r}
 function coneRebuild(l,j){const bp=l.bp=coneBp(l),get=id=>S.items.find(i=>i.id==id),a=get(l.ids[bp[j]]),b=get(l.ids[bp[j+1]]);if(!a||!b)return;
  const P=segPts(a,b).slice(0,-1),s=bp[j]+1,e=bp[j+1],old=l.ids.slice(s,e);
- const ids=P.map((q,k)=>{let c=old[k]!=null?get(old[k]):null;if(!c)c=mkCone(q);c.x=q.x;c.y=q.y;return c.id});
+ const ids=P.map((q,k)=>{let c=old[k]!=null?get(old[k]):null;if(!c)c=mkCone(q,a);c.x=q.x;c.y=q.y;return c.id});
  old.slice(P.length).forEach(id=>{S.items=S.items.filter(i=>i.id!=id)});
  l.ids.splice(s,e-s,...ids);const dl=ids.length-(e-s);for(let k=j+1;k<bp.length;k++)bp[k]+=dl}
 function coneBend(it){S.lines.forEach(l=>{if(!l.ids.includes(it.id))return;const n=coneBp(l).length-1;for(let j=0;j<n;j++){const bp=coneBp(l);if(l.ids[bp[j]]==it.id||l.ids[bp[j+1]]==it.id)coneRebuild(l,j)}})}
@@ -553,10 +557,10 @@ function coneSegMove(d,p){const l=S.lines.find(x=>x.id==d.lid);if(!l)return;cons
  const closed=l.ids.length>2&&l.ids[0]==l.ids.at(-1),adj=[];if(d.i>0)adj.push(d.i-1);else if(closed&&n>1)adj.push(n-1);if(d.i<n-1)adj.push(d.i+1);else if(closed&&n>1)adj.push(0);
  adj.forEach(j=>coneRebuild(l,j));drawRaf()}
 function conePrev(sel){if(!sel||S.mode!='cone'||!S.cl||!S.cv)return'';const a=conePos(S.cl.ids[S.cl.ids.length-1]);if(!a)return'';
-const lo=coneLy(S.items.find(i=>i.t=='cone')||{w:SYM.cone.W});return `<g pointer-events="none" opacity=".55"><line x1="${a.x}" y1="${a.y+lo}" x2="${S.cv.x}" y2="${S.cv.y+lo}" stroke="#e11d1d" stroke-width="1.2" stroke-dasharray="${CDASH}"/>`+segPts(a,S.cv).map(r=>`<circle cx="${r.x}" cy="${r.y}" r="3" fill="#e11d1d"/>`).join('')+`</g>`}
+const lo=coneLy(S.items.find(i=>i.t=='cone')||{w:SYM.cone.W});return `<g pointer-events="none" opacity=".55"><line x1="${a.x}" y1="${a.y+lo}" x2="${S.cv.x}" y2="${S.cv.y+lo}" stroke="#e11d1d" stroke-width="${(CLW*coneLw(S.cl)).toFixed(2)}" stroke-dasharray="${coneDash(coneLw(S.cl))}"/>`+segPts(a,S.cv).map(r=>`<circle cx="${r.x}" cy="${r.y}" r="3" fill="#e11d1d"/>`).join('')+`</g>`}
 function conePt(e,p){const g=e.target.closest&&e.target.closest('[data-id]'),ex=g&&S.items.find(i=>i.id==g.dataset.id&&i.t=='cone'),cl=S.cl,last=cl?conePos(cl.ids[cl.ids.length-1]):null;
 if(ex)p={x:ex.x,y:ex.y};else if(last&&e.shiftKey)ortho(p,last);
-if(!cl){const c=ex||mkCone(p),nl={id:S.uid++,ids:[c.id],bp:[0]};S.lines.push(nl);S.cl=nl;S.cs.push({n:ex?[]:[c.id],k:1,nl})}
+if(!cl){const c=ex||mkCone(p),nl={id:S.uid++,ids:[c.id],bp:[0]};if(CD.lw!==1)nl.lw=CD.lw;S.lines.push(nl);S.cl=nl;S.cs.push({n:ex?[]:[c.id],k:1,nl})}
 else{if(!last||Math.hypot(p.x-last.x,p.y-last.y)<3)return;const q=segPts(last,p),ids=[],made=[];
 q.forEach((r,i)=>{if(i==q.length-1&&ex)ids.push(ex.id);else{const c=mkCone(r);ids.push(c.id);made.push(c.id)}});
 cl.ids.push(...ids);(cl.bp=cl.bp||[0]).push(cl.ids.length-1);S.cs.push({n:made,k:ids.length,nl:null})}
@@ -574,16 +578,29 @@ el.textContent=t}
 function coneDelLine(){const it=S.items.find(i=>i.id==S.sel);if(!it)return;const L=S.lines.filter(l=>l.ids.includes(it.id)),ids=new Set(L.flatMap(l=>l.ids));S.items=S.items.filter(i=>!ids.has(i.id));S.lines=S.lines.filter(l=>!L.includes(l));S.sel=null;draw();props()}
 $('#coneOk').onclick=coneEnd;$('#coneUndo').onclick=coneUndo;
 // ---- カラーコーン一括サイズ(％。100%=標準サイズ)
-function coneScale(){const el=$('#qcsz')||$('#csz'),v=el?+el.value:100;return v>0?Math.min(1000,Math.max(10,v))/100:1}
-function coneResize(pct){pct=Math.min(1000,Math.max(10,Math.round(+pct||100)));const y=SYM.cone,f=pct/100;['csz','qcsz'].forEach(id=>{const e=$('#'+id);if(e)e.value=pct});S.items.forEach(i=>{if(i.t=='cone'){i.l=y.L*f;i.w=y.W*f}});draw();props()}
+function coneScale(){return Math.min(10,Math.max(.1,CD.sz))}
+function coneDash(m){const k=Math.max(1,m);return CDASH.split(' ').map(v=>+v*k).join(' ')}
+function coneSetLw(lines,v){v=Math.min(8,Math.max(.25,+v||1));lines.forEach(l=>{if(v===1)delete l.lw;else l.lw=v});CD.lw=v;cdSave();draw()}
+function coneResize(pct){pct=Math.min(1000,Math.max(10,Math.round(+pct||100)));const y=SYM.cone,f=pct/100;CD.sz=f;cdSave();['csz','qcsz'].forEach(id=>{const e=$('#'+id);if(e)e.value=pct});S.items.forEach(i=>{if(i.t=='cone'){i.l=y.L*f;i.w=y.W*f}});draw();props()}
 // 選択中コーンが属する「列」(連結されたコーン全体)を倍率で一括拡大縮小(1.0=標準)。列に属さない場合はそのコーンのみ
-function coneLineScale(it,x){x=Math.min(10,Math.max(.1,+x||1));const ids=new Set([it.id]);S.lines.forEach(l=>{if(l.ids.includes(it.id))l.ids.forEach(id=>ids.add(id))});const y=SYM.cone;S.items.forEach(i=>{if(i.t=='cone'&&ids.has(i.id)){i.l=y.L*x;i.w=y.W*x}});draw();props()}
-function coneSzSync(){const c=S.items.find(i=>i.t=='cone');if(c)['csz','qcsz'].forEach(id=>{const e=$('#'+id);if(e&&document.activeElement!==e)e.value=Math.round(c.l/SYM.cone.L*100)})}
+function coneLineScale(it,x,np){x=Math.min(10,Math.max(.1,+x||1));CD.sz=x;cdSave();const ids=new Set([it.id]);S.lines.forEach(l=>{if(l.ids.includes(it.id))l.ids.forEach(id=>ids.add(id))});const y=SYM.cone;S.items.forEach(i=>{if(i.t=='cone'&&ids.has(i.id)){i.l=y.L*x;i.w=y.W*x}});coneSzSync();draw();if(!np)props()}
+function coneSzSync(){['csz','qcsz'].forEach(id=>{const e=$('#'+id);if(e&&document.activeElement!==e)e.value=Math.round(CD.sz*100)})}
 $('#csz').onchange=()=>coneResize($('#csz').value);$('#qcsz').onchange=()=>coneResize($('#qcsz').value);
 $('#qcDn').onclick=()=>coneResize(Math.round(coneScale()*100)-10);$('#qcUp').onclick=()=>coneResize(Math.round(coneScale()*100)+10);
 $('#cszDn').onclick=()=>coneResize(Math.round(coneScale()*100)-10);
 $('#cszUp').onclick=()=>coneResize(Math.round(coneScale()*100)+10);
 $('#cszRs').onclick=()=>coneResize(100);
+// ポップアップ用:コーンの大きさ・コーンを結ぶ破線の太さ(it=選択コーン, lines=そのコーンを含む列)
+window.conePanel=function(it,lines){const d=document.createElement('div'),fmt=v=>(+v).toFixed(2).replace(/\.?0+$/,''),sz=it?+(it.l/SYM.cone.L).toFixed(2):CD.sz,lw=lines.length?coneLw(lines[0]):CD.lw;
+ d.innerHTML='<div style="font-size:11px;opacity:.75;margin-bottom:2px">コーンと破線の設定</div>'
+ +'<div class="pxr"><label style="width:84px">コーン大きさ</label><input type="range" id="pxcs" min="0.2" max="5" step="0.1" value="'+sz+'"><b id="pxcsv">'+fmt(sz)+'倍</b></div>'
+ +'<div class="pxr"><label style="width:84px">破線の太さ</label><input type="range" id="pxdl" min="0.25" max="8" step="0.25" value="'+lw+'"><b id="pxdlv">'+fmt(lw)+'倍</b></div>'
+ +'<div class="small" style="margin:2px 0 8px;opacity:.7;border-bottom:1px solid var(--bd);padding-bottom:8px">一度設定すると、この後に置くコーン・破線にも同じ設定が反映されます。</div>';
+ const q=x=>d.querySelector(x);
+ q('#pxcs').oninput=e=>{const v=+e.target.value;q('#pxcsv').textContent=fmt(v)+'倍';if(it)coneLineScale(it,v,1);else{CD.sz=v;cdSave();coneSzSync()}};
+ q('#pxdl').oninput=e=>{const v=+e.target.value;q('#pxdlv').textContent=fmt(v)+'倍';coneSetLw(lines,v)};
+ return d};
+coneSzSync();
 // ---- 仮囲い(オレンジネット/単管メッシュ/プラゲート)
 const FT={orange:{n:'オレンジネット',c:'#f97316',p:2000,ds:'5 3'},tube:{n:'単管メッシュ',c:'#16a34a',p:1800},plagate:{n:'プラゲート',c:'#2563eb',p:1500,ds:'10 3'},adflat:{n:'アドフラット(鋼板)',c:'#475569',p:2000,ds:'20 4'}};
 const fRN=(a,b)=>{const L=Math.hypot(b.x-a.x,b.y-a.y)||1;return{x:-(b.y-a.y)/L,y:(b.x-a.x)/L}};
@@ -732,7 +749,7 @@ function coneDetach(id){const dead=[];S.lines.forEach(l=>{if(!l.ids.includes(id)
 function coneDelSeg(){const ss=S.ss;if(!ss)return;const l=S.lines.find(x=>x.id==ss.l);S.ss=null;if(!l){draw();props();return}
  const bp=coneBp(l).slice(),n=bp.length-1,i=ss.i,closed=l.ids.length>2&&l.ids[0]==l.ids[l.ids.length-1],ids=l.ids.slice();
  const kill=new Set(),inner=ids.slice(bp[i]+1,bp[i+1]);inner.forEach(x=>kill.add(x));
- const mk=(a,b)=>({id:S.uid++,ids:a,bp:b});let nl=[];
+ const mk=(a,b)=>{const o={id:S.uid++,ids:a,bp:b};if(l.lw)o.lw=l.lw;return o};let nl=[];
  if(n<2||(closed&&n<2)){ids.forEach(x=>kill.add(x))}
  else if(closed){const F=ids.length-1-bp[i+1],a=ids.slice(bp[i+1]).concat(ids.slice(1,bp[i]+1)),b=bp.slice(i+1).map(v=>v-bp[i+1]).concat(bp.slice(1,i+1).map(v=>F+v));nl.push(mk(a,[...new Set(b)]))}
  else{const A=ids.slice(0,bp[i]+1),B=ids.slice(bp[i+1]);
@@ -742,6 +759,7 @@ function coneDelSeg(){const ss=S.ss;if(!ss)return;const l=S.lines.find(x=>x.id==
 (function(){const _p=props;props=function(){const P=$('#props'),l=S.sel==null&&S.ss?S.lines.find(x=>x.id==S.ss.l):null;if(!l){_p();return}
  $('#pbox').style.display='block';annUI();window.wUI&&window.wUI();
  P.innerHTML='<b>カラーコーン列(区間を選択中)</b><div class="small">区間をドラッグで移動できます。Deleteキーでも削除できます。</div><div class="row"><button id="csdel">この区間を削除</button><button id="cldel">この列を全削除</button></div>';
+ {const c0=S.items.find(i=>i.id==l.ids[0]);if(c0&&window.conePanel)P.insertBefore(window.conePanel(c0,[l]),P.querySelector('.row'))}
  $('#csdel').onclick=coneDelSeg;$('#cldel').onclick=()=>{const ids=new Set(l.ids);S.items=S.items.filter(i=>!ids.has(i.id));S.lines=S.lines.filter(x=>x!==l);S.ss=null;S.sel=null;draw();props()}}})();
 function del(){if(S.sel==null&&S.ss){coneDelSeg();return}const it=S.items.find(i=>i.id==S.sel);if(it&&it.t=='cone')coneDetach(it.id);S.items=S.items.filter(i=>i.id!=S.sel);S.sel=null;S.ss=null;draw();props()}
 function sumup(){const c={};let h='';S.items.forEach(i=>{if(i.k=='o')c[i.name]=(c[i.name]||0)+1});
@@ -1872,11 +1890,12 @@ props=function(){
   PR.innerHTML='';
   /* 指定された項目(長さ・幅・角度・回転・複製・削除・文字サイズ・文字位置リセット等)を除去 */
   KILL.forEach(x=>{const el=old.querySelector(x);if(el)el.remove()});
-  ['input[data-k="l"]','input[data-k="w"]','input[data-k="a"]','#olfs','#olc'].forEach(x=>{const el=old.querySelector(x);if(el)(el.closest('.row')||el).remove()});
+  ['input[data-k="l"]','input[data-k="w"]','input[data-k="a"]','#olfs','#olc','#pcsz'].forEach(x=>{const el=old.querySelector(x);if(el)(el.closest('.row')||el).remove()});
   old.querySelectorAll('.small').forEach(el=>{if(/●をドラッグ|線の色・太さを変更|色・線幅・矢じり/.test(el.textContent))el.remove()});
   old.querySelectorAll('.row').forEach(r=>{if(!r.querySelector('input,select,button,textarea'))r.remove()});
   old.querySelectorAll('b').forEach(b=>{if(b.parentNode===old&&b.textContent===it.name)b.remove()});
-  PR.appendChild(stylePanel(it,gEl(it)));
+  if(it.k==='o'&&it.t==='cone'&&window.conePanel)PR.appendChild(window.conePanel(it,S.lines.filter(l=>l.ids.includes(it.id))));
+   PR.appendChild(stylePanel(it,gEl(it)));
   if(old.querySelector('input,select,button')){
    const det=document.createElement('details');det.className='pxo';det.innerHTML='<summary>その他の設定</summary>';
    [...old.childNodes].forEach(k=>det.appendChild(k));PR.appendChild(det)}
