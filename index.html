@@ -560,7 +560,7 @@ function conePrev(sel){if(!sel||S.mode!='cone'||!S.cl||!S.cv)return'';const a=co
 const lo=coneLy(S.items.find(i=>i.t=='cone')||{w:SYM.cone.W});return `<g pointer-events="none" opacity=".55"><line x1="${a.x}" y1="${a.y+lo}" x2="${S.cv.x}" y2="${S.cv.y+lo}" stroke="#e11d1d" stroke-width="${(CLW*coneLw(S.cl)).toFixed(2)}" stroke-dasharray="${coneDash(coneLw(S.cl))}"/>`+segPts(a,S.cv).map(r=>`<circle cx="${r.x}" cy="${r.y}" r="3" fill="#e11d1d"/>`).join('')+`</g>`}
 function conePt(e,p){const g=e.target.closest&&e.target.closest('[data-id]'),ex=g&&S.items.find(i=>i.id==g.dataset.id&&i.t=='cone'),cl=S.cl,last=cl?conePos(cl.ids[cl.ids.length-1]):null;
 if(ex)p={x:ex.x,y:ex.y};else if(last&&e.shiftKey)ortho(p,last);
-if(!cl){const c=ex||mkCone(p),nl={id:S.uid++,ids:[c.id],bp:[0]};if(CD.lw!==1)nl.lw=CD.lw;S.lines.push(nl);S.cl=nl;S.cs.push({n:ex?[]:[c.id],k:1,nl})}
+if(!cl){const el=ex&&S.lines.find(l=>l.ids.length>1&&l.ids[0]!=l.ids.at(-1)&&(l.ids[0]==ex.id||l.ids.at(-1)==ex.id));if(el){if(el.ids.at(-1)!=ex.id){const n=el.ids.length,b=coneBp(el);el.ids.reverse();el.bp=b.map(i=>n-1-i).reverse()}else el.bp=coneBp(el).slice();S.cl=el;S.cs=[]}else{const c=ex||mkCone(p),nl={id:S.uid++,ids:[c.id],bp:[0]};if(CD.lw!==1)nl.lw=CD.lw;S.lines.push(nl);S.cl=nl;S.cs.push({n:ex?[]:[c.id],k:1,nl})}}
 else{if(!last||Math.hypot(p.x-last.x,p.y-last.y)<3)return;const q=segPts(last,p),ids=[],made=[];
 q.forEach((r,i)=>{if(i==q.length-1&&ex)ids.push(ex.id);else{const c=mkCone(r);ids.push(c.id);made.push(c.id)}});
 cl.ids.push(...ids);(cl.bp=cl.bp||[0]).push(cl.ids.length-1);S.cs.push({n:made,k:ids.length,nl:null})}
@@ -568,6 +568,11 @@ S.la=Date.now();S.cv=null;draw();coneInfo()}
 function coneUndo(){const u=S.cs.pop();if(!u)return;S.items=S.items.filter(i=>!u.n.includes(i.id));if(u.nl){S.lines=S.lines.filter(l=>l!==u.nl);S.cl=null}else if(S.cl){S.cl.ids.length-=u.k;if(S.cl.bp&&S.cl.bp.length>1)S.cl.bp.pop()}S.cv=null;S.sel=null;draw();coneInfo();props()}
 function coneEnd(){S.cl=null;S.cs=[];S.cv=null;S.mode='sel';mode();draw();coneInfo();props()}
 function coneToggle(){if(S.mode=='cone'){coneEnd();return}S.pts=[];S.mp=null;S.hv=null;S.sel=null;S.mode='cone';S.cl=null;S.cs=[];S.cv=null;mode();props()}
+// 端部のコーンから再描画(続きを繋げて描く)
+function coneEndLine(id){return S.lines.find(l=>l.ids.length>1&&l.ids[0]!=l.ids.at(-1)&&(l.ids[0]==id||l.ids.at(-1)==id))}
+function coneResume(id){const l=coneEndLine(id);if(!l)return;
+ const b=coneBp(l).slice(),n=l.ids.length;if(l.ids.at(-1)!=id){l.ids.reverse();l.bp=b.map(i=>n-1-i).reverse()}else l.bp=b;
+ S.pts=[];S.mp=null;S.hv=null;S.sel=null;S.ss=null;S.drag=null;S.mode='cone';S.cl=l;S.cs=[];S.cv=null;mode();draw();props();coneInfo()}
 function coneMode(){const on=S.mode=='cone';if(!on){S.cl=null;S.cs=[];S.cv=null}const ci=T.findIndex(t=>t[1]=='cone'),b=document.querySelector('#pal button[data-t="'+ci+'"]');if(b)b.classList.toggle('on',on);coneInfo()}
 function coneInfo(){const el=$('#coneInfo');if(!el)return;coneSzSync();if(S.mode!='cone'){el.textContent='';return}const cl=S.cl;
 if(!cl){el.textContent='基点にするコーンの位置をクリックしてください';return}
@@ -1902,6 +1907,7 @@ props=function(){
   old.querySelectorAll('.small').forEach(el=>{if(/●をドラッグ|線の色・太さを変更|色・線幅・矢じり/.test(el.textContent))el.remove()});
   old.querySelectorAll('.row').forEach(r=>{if(!r.querySelector('input,select,button,textarea'))r.remove()});
   old.querySelectorAll('b').forEach(b=>{if(b.parentNode===old&&b.textContent===it.name)b.remove()});
+  if(it.k==='o'&&it.t==='cone'&&coneEndLine(it.id)){const rb=document.createElement('button');rb.type='button';rb.id='cresume';rb.textContent='✏ 再描画(ここから繋げて描く)';rb.style.cssText='display:block;width:100%;margin:0 0 8px;padding:7px;font-weight:700';rb.onclick=()=>coneResume(it.id);PR.appendChild(rb)}
   if(it.k==='o'&&it.t==='cone'&&window.conePanel)PR.appendChild(window.conePanel(it,S.lines.filter(l=>l.ids.includes(it.id))));
    PR.appendChild(stylePanel(it,gEl(it)));
   if(old.querySelector('input,select,button')){
