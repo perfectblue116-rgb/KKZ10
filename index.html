@@ -179,6 +179,7 @@ setInterval(chk,300000);document.addEventListener('visibilitychange',()=>{if(!do
 <details class="sec" data-k="pdf" open><summary>① 配置図PDF・縮尺</summary><div class="sb">
 <div class="row"><input type="file" id="pdf" accept="application/pdf,.pdf,.jww" style="width:100%"></div>
 <div class="row" id="jwwRow"><span class="small">JWW表示色</span><button type="button" class="jc" data-m="0" title="JWWをカラーで表示">カラー</button><button type="button" class="jc" data-m="1" title="JWWを白黒で表示(印刷向け)">白黒</button></div>
+<div class="row" id="jwwAuxRow"><label style="display:flex;align-items:center;gap:4px" title="一点鎖線・二点鎖線(通り芯・中心線などの補助線)を表示しません"><input type="checkbox" id="jwwHideCh" checked>補助線(一点鎖線・二点鎖線)を非表示</label></div>
 <div class="row" id="jwwCropRow"><span class="small">表示範囲</span><button type="button" id="jcSel" title="図面上をドラッグして囲んだ範囲だけを表示します">範囲を選択</button><button type="button" id="jcAll" title="読み込んだ図面の全体表示に戻します" disabled>全体に戻す</button></div>
 <div class="row">頁<input id="pg" type="number" value="1" min="1" style="width:48px"><button id="blank">白紙A3</button></div>
 <div class="row">縮尺 1/<input id="sc" type="number" value="200" style="width:64px"><button id="scApply">適用</button></div>
@@ -1566,7 +1567,7 @@ function parse(buf){
 // ---- 平坦化 ----
 const mul=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]];
 const ap=(M,x,y)=>[M[0]*x+M[2]*y+M[4],M[1]*x+M[3]*y+M[5]];
-let mono=false;
+let mono=false,hideCh=true;
 const SETTING=/^\s*(Printer|View|Draw|Dxf|Jww)_[A-Za-z0-9_]+\s*=\s*-?\w*\s*$/;
 const PAL=['#000','#000','#e00000','#00a000','#0000e0','#d08000','#a000a0','#00a0a0','#808080','#606060'];
 function flatten(model){
@@ -1575,15 +1576,15 @@ function flatten(model){
  const col=e=>PAL[e.pc>=0&&e.pc<PAL.length?e.pc:1];
  function emit(list,M,depth,inh){
   for(const e of list){if(!inh&&!vis(e))continue;
-   if((e.k=='L'||e.k=='A'||e.k=='P')&&(e.pc===9||e.ps===9))continue;/* 補助線色・補助線種は表示しない */
+   if((e.k=='L'||e.k=='A'||e.k=='P')&&(e.pc===9||e.ps===8||e.ps===9))continue;/* 補助線色・補助線種は表示しない */
    switch(e.k){
-   case'L':out.push({t:'pl',p:[ap(M,e.x1,e.y1),ap(M,e.x2,e.y2)],c:col(e),w:e.pw,s:e.ps});break;
+   case'L':out.push({t:'pl',p:[ap(M,e.x1,e.y1),ap(M,e.x2,e.y2)],c:col(e),w:e.pw,s:e.ps,ch:e.ps>=4&&e.ps<=7?1:0});break;
    case'A':{let s=e.s,sw=e.e,tl=e.tilt;
     if(Math.abs(s)>6.4||Math.abs(sw)>6.4||Math.abs(tl)>6.4){s*=Math.PI/180;sw*=Math.PI/180;tl*=Math.PI/180}
     if(e.full||Math.abs(sw)<1e-9){s=0;sw=Math.PI*2}
     const fl=e.flat>0?e.flat:1,n=Math.max(16,Math.min(180,Math.ceil(Math.abs(sw)/(Math.PI*2)*120))),pts=[],ct=Math.cos(tl),st=Math.sin(tl);
     for(let i=0;i<=n;i++){const a=s+sw*i/n,ex=e.r*Math.cos(a),ey=e.r*fl*Math.sin(a);pts.push(ap(M,e.cx+ex*ct-ey*st,e.cy+ex*st+ey*ct))}
-    out.push({t:'pl',p:pts,c:col(e),w:e.pw,s:e.ps,ar:Math.abs(e.r)*(Math.sqrt(Math.abs(M[0]*M[3]-M[1]*M[2]))||1)});break}
+    out.push({t:'pl',p:pts,c:col(e),w:e.pw,s:e.ps,ch:e.ps>=4&&e.ps<=7?1:0,ar:Math.abs(e.r)*(Math.sqrt(Math.abs(M[0]*M[3]-M[1]*M[2]))||1)});break}
    case'P':{const q=ap(M,e.x,e.y);out.push({t:'pt',x:q[0],y:q[1],c:col(e)});break}
    case'T':{if(!e.s||SETTING.test(e.s))break;const q=ap(M,e.x,e.y),sc=Math.sqrt(Math.abs(M[0]*M[3]-M[1]*M[2]))||1;
     const sy=e.sy||e.sx||3,sx=e.sx||sy,ln=Math.hypot((e.x2||0)-e.x,(e.y2||0)-e.y);
@@ -1648,7 +1649,7 @@ function toPage(model,LP,crop){LP=LP||1190.55;
  for(const q of prims){
   if(q.t==='pl'||q.t==='fl'){const p=q.p.map(a=>[X(a[0]),Y(a[1])]);if(!p.every(a=>ok(a[0])&&ok(a[1])))continue;
    let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const a of p){if(a[0]<x0)x0=a[0];if(a[0]>x1)x1=a[0];if(a[1]<y0)y0=a[1];if(a[1]>y1)y1=a[1]}
-   out.push({t:q.t,p,c:q.c,w:q.w,s:q.s,b:[x0,y0,x1,y1],ar:q.ar!=null?q.ar*k:null})}
+   out.push({t:q.t,p,c:q.c,w:q.w,s:q.s,ch:q.ch,b:[x0,y0,x1,y1],ar:q.ar!=null?q.ar*k:null})}
   else if(q.t==='pt'){const x=X(q.x),y=Y(q.y);if(ok(x)&&ok(y))out.push({t:'pt',x,y,c:q.c})}
   else if(q.t==='tx'){const x=X(q.x),y=Y(q.y),sz=q.size*k;if(ok(x)&&ok(y)&&sz>0&&sz<1e5)out.push({t:'tx',x,y,size:sz,sx:q.sx*k,sp:q.sp*k,len:q.len*k,ang:q.ang,s:q.s,c:q.c})}}
  return{prims:out,pw,ph,V,V0,k,LP,n:prims.length,N:Math.round(Math.max(V.w,V.h)*(V.u||1)/420*10)/10}}
@@ -1668,7 +1669,7 @@ function paint(g,pg,sc,ox,oy,cw,ch){
  const vx0=ox/sc,vy0=oy/sc,vx1=(ox+cw)/sc,vy1=(oy+ch)/sc,inb=b=>!(b[2]<vx0-m||b[0]>vx1+m||b[3]<vy0-m||b[1]>vy1+m);
  for(const q of pg.prims)if(q.t==='fl'&&inb(q.b)){g.fillStyle=mono?'#bdbdbd':q.c;g.beginPath();q.p.forEach((a,i)=>i?g.lineTo(a[0],a[1]):g.moveTo(a[0],a[1]));g.closePath();g.fill()}
  for(const q of pg.prims){
-  if(q.t==='pl'){if(!inb(q.b))continue;let lw=Math.min(2.4,Math.max(.45,(q.w>0?q.w/100:.15)*MM));
+  if(q.t==='pl'){if(hideCh&&q.ch)continue;if(!inb(q.b))continue;let lw=Math.min(2.4,Math.max(.45,(q.w>0?q.w/100:.15)*MM));
    // 円・円弧は線幅を半径の一定割合以下に抑え、中が塗りつぶされない(輪郭だけの〇)ようにする
    if(q.ar!=null)lw=Math.min(lw,Math.max(q.ar*.12,.7/sc));
    else{ // 長さ0に近い太線(寸法端部・芯などの点)は、丸キャップで巨大な●にならないよう元図の小さな点で描く
@@ -1707,7 +1708,7 @@ function makePdf(jpg,iw,ih,pw,ph){
  for(let i=1;i<=5;i++)add(String(off[i]).padStart(10,'0')+' 00000 n \n');
  add(`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF\n`);
  const out=new Uint8Array(len);let o=0;for(const u of parts){out.set(u,o);o+=u.length}return out}
-return{parse,flatten,viewRect,render,makePdf,toPage,paint,PAPER,setMono:v=>{mono=!!v},getMono:()=>mono}})();
+return{parse,flatten,viewRect,render,makePdf,toPage,paint,PAPER,setMono:v=>{mono=!!v},getMono:()=>mono,setHideCh:v=>{hideCh=!!v},getHideCh:()=>hideCh}})();
 if(typeof module!=='undefined')module.exports=JWW;
 
 // ===== 上部メニュー(左パネルの一覧をドロップダウン表示)/ホイール拡大 / 右ドラッグ移動 / ドロップ読込 / JWW→PDF =====
@@ -2301,7 +2302,7 @@ aside{grid-column:1;grid-row:2;min-height:0}
 })();
 </script>
 <style id="jwwCss">
-body:not(.has-jww) #qjww,body:not(.has-jww) #jwwRow,body:not(.has-jww) #jwwCropRow{display:none}
+body:not(.has-jww) #qjww,body:not(.has-jww) #jwwRow,body:not(.has-jww) #jwwAuxRow,body:not(.has-jww) #jwwCropRow{display:none}
 #cropBox{position:absolute;border:2px dashed #2563eb;background:rgba(37,99,235,.12);pointer-events:none;display:none;z-index:6}
 #cropMsg{position:fixed;left:50%;top:92px;transform:translateX(-50%);background:#1e293b;color:#fff;padding:7px 14px;border-radius:8px;font-size:13px;z-index:50;display:none}
 #qbar .qseg{display:inline-flex;flex:none;gap:0;margin-left:6px;padding:1px;border:1px solid var(--bd);border-radius:9px;background:var(--bg)}
@@ -2320,6 +2321,10 @@ body:not(.has-jww) #qjww,body:not(.has-jww) #jwwRow,body:not(.has-jww) #jwwCropR
  const set=m=>{if(JWW.getMono()===m)return;JWW.setMono(m);try{localStorage.setItem(KEY,m?'1':'0')}catch(e){}sync();
   const pg=S.jww;if(pg){JWW.paint(cv.getContext('2d'),pg,cv.width/pg.pw,0,0,cv.width,cv.height);schedHi()}};
  bc.onclick=()=>set(false);bm.onclick=()=>set(true);jcs.forEach(b=>b.onclick=()=>set(b.dataset.m==='1'));sync();
+ const hc=document.getElementById('jwwHideCh'),K2='kasetsu.jwwHideCh';
+ try{const v=localStorage.getItem(K2);JWW.setHideCh(v===null?true:v==='1')}catch(e){}
+ if(hc){hc.checked=JWW.getHideCh();hc.onchange=()=>{JWW.setHideCh(hc.checked);try{localStorage.setItem(K2,hc.checked?'1':'0')}catch(e){}
+  const pg=S.jww;if(pg){JWW.paint(cv.getContext('2d'),pg,cv.width/pg.pw,0,0,cv.width,cv.height);schedHi()}}}
 })();
 </script>
 
@@ -2387,7 +2392,7 @@ function scafSnap(p,raw){
  const pg=S.jww;if(!pg||!pg.prims)return p;
  if(S.pts&&S.pts.length>=3&&Math.hypot(p.x-S.pts[0].x,p.y-S.pts[0].y)<9)return p;   // 最初の点に戻って閉じる操作を優先
  const R=SNAP_PX/(S.zoom||1),x0=p.x-R*1.5,x1=p.x+R*1.5,y0=p.y-R*1.5,y1=p.y+R*1.5,segs=[];
- for(let pi=0;pi<pg.prims.length&&segs.length<400;pi++){const q=pg.prims[pi];if(q.t!=='pl')continue;const b=q.b;if(b[2]<x0||b[0]>x1||b[3]<y0||b[1]>y1)continue;
+ for(let pi=0;pi<pg.prims.length&&segs.length<400;pi++){const q=pg.prims[pi];if(q.t!=='pl')continue;if(q.ch&&JWW.getHideCh())continue;const b=q.b;if(b[2]<x0||b[0]>x1||b[3]<y0||b[1]>y1)continue;
   const a=q.p;for(let i=0;i+1<a.length;i++){const ax=a[i][0],ay=a[i][1],bx=a[i+1][0],by=a[i+1][1];
    if(Math.max(ax,bx)<x0||Math.min(ax,bx)>x1||Math.max(ay,by)<y0||Math.min(ay,by)>y1)continue;
    if(Math.hypot(bx-ax,by-ay)<1e-6)continue;segs.push([ax,ay,bx,by,pi])}}
