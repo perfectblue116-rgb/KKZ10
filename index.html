@@ -172,13 +172,14 @@ setInterval(chk,300000);document.addEventListener('visibilitychange',()=>{if(!do
 </script>
 
 <div id="app">
-<div id="qbar"><div class="qr" id="qr1"><button type="button" class="qb file" data-menu="fmenu" aria-haspopup="menu" aria-expanded="false" title="ファイル:図面を開く・保存・印刷(図面を開く Ctrl+O)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6V15a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1H10L8.5 5H3.5a1 1 0 0 0-1 1z"/></svg><span class="lb">ファイル</span><svg class="cv" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg></button><button type="button" class="qb ic" data-tg="side" data-keep title="左パネル(詳細設定)の表示/非表示"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M8 3.5v13"/></svg></button><button type="button" id="qsite" class="qb" data-dd="site" title="現場の切替・新規登録・保存">現場</button><span class="qsep"></span><button type="button" class="qb ic" id="qUndo" title="元に戻す(Ctrl+Z)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3.5 7.5 7 11M3.5 7.5H12a4.5 4.5 0 0 1 0 9H8"/></svg></button><button type="button" class="qb ic" id="qRedo" title="やり直し(Ctrl+Y / Ctrl+Shift+Z)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l3.5 3.5L13 11M16.5 7.5H8a4.5 4.5 0 0 0 0 9h4"/></svg></button><span class="qsep"></span><button type="button" class="qb mini" data-q="rot" title="選択物を90°回転(R)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-2-4.5M16 3v3.5h-3.5"/></svg><span class="lb">90°</span></button><button type="button" class="qb mini" data-q="dup" title="選択物を複製"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M13 7V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H7"/></svg><span class="lb">複製</span></button><button type="button" class="qb dg mini" data-q="del" title="選択物を削除(Delete)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M8 6V4h4v2M5.5 6l.8 10h7.4l.8-10M8.5 9v4.5M11.5 9v4.5"/></svg><span class="lb">削除</span></button><span class="qsep"></span><button type="button" class="qb ic" data-q="zo" title="縮小"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg></button><button type="button" class="qb zr" data-q="z1" title="等倍(100%)">100%</button><button type="button" class="qb ic" data-q="zi" title="拡大"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10M10 5v10"/></svg></button><button type="button" class="qb mini" data-q="fit" title="用紙全体を表示"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg><span class="lb">全体</span></button><span class="qseg" id="qjww" title="JWW図面の表示色"><button type="button" class="qb" id="qColor" title="JWWをカラーで表示"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="4.5" fill="#e11d1d" stroke="none"/><circle cx="12.5" cy="8" r="4.5" fill="#1d4ed8" stroke="none" opacity=".75"/><circle cx="10.2" cy="12.5" r="4.5" fill="#16a34a" stroke="none" opacity=".75"/></svg><span class="lb">カラー</span></button><button type="button" class="qb" id="qMono" title="JWWを白黒で表示(印刷向け)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 0 0 13z" fill="currentColor"/></svg><span class="lb">白黒</span></button></span><span id="qcs" class="qcs" title="すべてのカラーコーンを一括で拡大縮小"><span class="qcl">コーン大きさ</span><button type="button" id="qcDn" class="qb ic"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg></button><input id="qcsz" type="number" value="100" step="10" min="10" max="1000"><span class="qcl">%</span><button type="button" id="qcUp" class="qb ic"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10M10 5v10"/></svg></button></span><span class="qsp"></span><button type="button" class="qb mini" data-f="print" title="印刷 / PDF保存"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 7V3h9v4M5.5 14H3.5V8h13v6h-2M5.5 11.5h9V17h-9z"/></svg><span class="lb">印刷/PDF</span></button><button type="button" class="qb ic" data-tg="bar" title="ツールバーを隠す(図面を広く)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 12l4-4 4 4"/></svg></button></div><div class="qr" id="qr2"><button type="button" class="qb" data-q="sel" title="選択モード(Esc)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l10 5.5-4.4 1.4L9 14.5z"/></svg><span class="lb">選択</span></button><span class="qsep"></span><button type="button" class="qb" data-q="meas" title="2点間の距離を測定"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.2 13.8 13.8 3.2l3 3L6.2 16.8z M6.5 10.5l1.6 1.6M9 8l1.6 1.6M11.5 5.5l1.6 1.6"/></svg><span class="lb">測定</span></button><button type="button" class="qb" data-q="cal" title="図面の寸法から縮尺を校正"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="2.8"/><path d="M10 1.5v3M10 15.5v3M1.5 10h3M15.5 10h3"/></svg><span class="lb">校正</span></button><span class="qsep"></span><button type="button" class="qb" data-dd="pal" title="車両・重機などの仮設物を一覧から追加"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l6.5 3.5v8L10 17.5 3.5 14V6zM3.5 6 10 9.5 16.5 6M10 9.5v8"/></svg><span class="lb">仮設物</span><svg class="cv" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg></button><button type="button" class="qb" data-q="scaf" title="外部足場を自動レイアウト"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h14v14H3zM3 10h14M10 3v14"/></svg><span class="lb">足場</span></button><button type="button" class="qb" data-q="cone" title="カラーコーンを線上に自動配置"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5 14.5 15h-9z M3.5 17h13"/></svg><span class="lb">コーン</span></button><button type="button" class="qb" data-q="fence" title="仮囲い(オレンジネット/単管メッシュ/プラゲート/アドフラット)を描く"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 7h15M2.5 13h15M5 4v13M10 4v13M15 4v13"/></svg><span class="lb">仮囲い</span></button><span class="qsep"></span><button type="button" class="qb" data-w="ped" title="歩行者専用通路(緑の矢印線。なぞって描く)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="11" cy="4" r="1.6"/><path d="M11 6.5 9 10l2.5 2.5-1 4M9 10 6 11.5M11 8l3 2.5M11.5 12.5 14.5 16"/></svg><span class="lb">歩行者専用通路</span></button><button type="button" class="qb" data-w="veh" title="工事車輛通路(矢印線。なぞって描く)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="5.5" cy="14.5" r="1.7"/><circle cx="14.5" cy="14.5" r="1.7"/><path d="M3.8 14.5H2v-9h10v9H7.2M12 8.5h3.5L18 11.5v3h-1.8"/></svg><span class="lb">工事車輛通路</span></button><span class="qsep"></span><button type="button" class="qb mini" data-q="a-text" title="文字を入れる"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5V3.5h12V5M10 3.5V16M7 16h6"/></svg><span class="lb">文字</span></button><button type="button" class="qb mini" data-q="a-arrow" title="矢印を描く"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 16.5L16 4M9 4h7v7"/></svg><span class="lb">矢印</span></button><button type="button" class="qb mini" data-q="a-call" title="引出線の上に文字を入れる"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 16.5L8 9h8.5M10 5.5h5"/></svg><span class="lb">引出線</span></button><button type="button" class="qb mini" data-q="a-cloud" title="雲形で囲む"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 15.5a3.3 3.3 0 0 1-.4-6.5 4.4 4.4 0 0 1 8.3-1.2 3.4 3.4 0 0 1 .3 7.7z"/></svg><span class="lb">雲形</span></button><span class="qsp"></span><button type="button" class="qb" data-menu="xmenu" aria-haspopup="menu" aria-expanded="false" title="画像・足場設定・揚程図・集計など"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4.5" cy="10" r="1.3"/><circle cx="10" cy="10" r="1.3"/><circle cx="15.5" cy="10" r="1.3"/></svg><span class="lb">その他</span><svg class="cv" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg></button></div></div>
+<div id="qbar"><div class="qr" id="qr1"><button type="button" class="qb file" data-menu="fmenu" aria-haspopup="menu" aria-expanded="false" title="ファイル:図面を開く・保存・印刷(図面を開く Ctrl+O)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6V15a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1H10L8.5 5H3.5a1 1 0 0 0-1 1z"/></svg><span class="lb">ファイル</span><svg class="cv" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg></button><button type="button" class="qb ic" data-tg="side" data-keep title="左パネル(詳細設定)の表示/非表示"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M8 3.5v13"/></svg></button><button type="button" id="qsite" class="qb" data-dd="site" title="現場の切替・新規登録・保存">現場</button><span class="qsep"></span><button type="button" class="qb ic" id="qUndo" title="元に戻す(Ctrl+Z)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3.5 7.5 7 11M3.5 7.5H12a4.5 4.5 0 0 1 0 9H8"/></svg></button><button type="button" class="qb ic" id="qRedo" title="やり直し(Ctrl+Y / Ctrl+Shift+Z)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l3.5 3.5L13 11M16.5 7.5H8a4.5 4.5 0 0 0 0 9h4"/></svg></button><span class="qsep"></span><button type="button" class="qb mini" data-q="rot" title="選択物を90°回転(R)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-2-4.5M16 3v3.5h-3.5"/></svg><span class="lb">90°</span></button><button type="button" class="qb mini" data-q="dup" title="選択物を複製"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M13 7V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H7"/></svg><span class="lb">複製</span></button><button type="button" class="qb dg mini" data-q="del" title="選択物を削除(Delete)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M8 6V4h4v2M5.5 6l.8 10h7.4l.8-10M8.5 9v4.5M11.5 9v4.5"/></svg><span class="lb">削除</span></button><span class="qsep"></span><button type="button" class="qb ic" data-q="zo" title="縮小"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg></button><button type="button" class="qb zr" data-q="z1" title="等倍(100%)">100%</button><button type="button" class="qb ic" data-q="zi" title="拡大"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10M10 5v10"/></svg></button><button type="button" class="qb mini" data-q="fit" title="用紙全体を表示"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg><span class="lb">全体</span></button><span class="qseg" id="qjww" title="JWW図面の表示色"><button type="button" class="qb" id="qColor" title="JWWをカラーで表示"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="4.5" fill="#e11d1d" stroke="none"/><circle cx="12.5" cy="8" r="4.5" fill="#1d4ed8" stroke="none" opacity=".75"/><circle cx="10.2" cy="12.5" r="4.5" fill="#16a34a" stroke="none" opacity=".75"/></svg><span class="lb">カラー</span></button><button type="button" class="qb" id="qMono" title="JWWを白黒で表示(印刷向け)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 0 0 13z" fill="currentColor"/></svg><span class="lb">白黒</span></button><button type="button" class="qb" id="qCrop" title="JWWの表示範囲を選択(ドラッグで囲む)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 2v12h12M2 6h12v12"/></svg><span class="lb">範囲</span></button></span><span id="qcs" class="qcs" title="すべてのカラーコーンを一括で拡大縮小"><span class="qcl">コーン大きさ</span><button type="button" id="qcDn" class="qb ic"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg></button><input id="qcsz" type="number" value="100" step="10" min="10" max="1000"><span class="qcl">%</span><button type="button" id="qcUp" class="qb ic"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10M10 5v10"/></svg></button></span><span class="qsp"></span><button type="button" class="qb mini" data-f="print" title="印刷 / PDF保存"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 7V3h9v4M5.5 14H3.5V8h13v6h-2M5.5 11.5h9V17h-9z"/></svg><span class="lb">印刷/PDF</span></button><button type="button" class="qb ic" data-tg="bar" title="ツールバーを隠す(図面を広く)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 12l4-4 4 4"/></svg></button></div><div class="qr" id="qr2"><button type="button" class="qb" data-q="sel" title="選択モード(Esc)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l10 5.5-4.4 1.4L9 14.5z"/></svg><span class="lb">選択</span></button><span class="qsep"></span><button type="button" class="qb" data-q="meas" title="2点間の距離を測定"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.2 13.8 13.8 3.2l3 3L6.2 16.8z M6.5 10.5l1.6 1.6M9 8l1.6 1.6M11.5 5.5l1.6 1.6"/></svg><span class="lb">測定</span></button><button type="button" class="qb" data-q="cal" title="図面の寸法から縮尺を校正"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="2.8"/><path d="M10 1.5v3M10 15.5v3M1.5 10h3M15.5 10h3"/></svg><span class="lb">校正</span></button><span class="qsep"></span><button type="button" class="qb" data-dd="pal" title="車両・重機などの仮設物を一覧から追加"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l6.5 3.5v8L10 17.5 3.5 14V6zM3.5 6 10 9.5 16.5 6M10 9.5v8"/></svg><span class="lb">仮設物</span><svg class="cv" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg></button><button type="button" class="qb" data-q="scaf" title="外部足場を自動レイアウト"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h14v14H3zM3 10h14M10 3v14"/></svg><span class="lb">足場</span></button><button type="button" class="qb" data-q="cone" title="カラーコーンを線上に自動配置"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5 14.5 15h-9z M3.5 17h13"/></svg><span class="lb">コーン</span></button><button type="button" class="qb" data-q="fence" title="仮囲い(オレンジネット/単管メッシュ/プラゲート/アドフラット)を描く"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 7h15M2.5 13h15M5 4v13M10 4v13M15 4v13"/></svg><span class="lb">仮囲い</span></button><span class="qsep"></span><button type="button" class="qb" data-w="ped" title="歩行者専用通路(緑の矢印線。なぞって描く)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="11" cy="4" r="1.6"/><path d="M11 6.5 9 10l2.5 2.5-1 4M9 10 6 11.5M11 8l3 2.5M11.5 12.5 14.5 16"/></svg><span class="lb">歩行者専用通路</span></button><button type="button" class="qb" data-w="veh" title="工事車輛通路(矢印線。なぞって描く)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="5.5" cy="14.5" r="1.7"/><circle cx="14.5" cy="14.5" r="1.7"/><path d="M3.8 14.5H2v-9h10v9H7.2M12 8.5h3.5L18 11.5v3h-1.8"/></svg><span class="lb">工事車輛通路</span></button><span class="qsep"></span><button type="button" class="qb mini" data-q="a-text" title="文字を入れる"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5V3.5h12V5M10 3.5V16M7 16h6"/></svg><span class="lb">文字</span></button><button type="button" class="qb mini" data-q="a-arrow" title="矢印を描く"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 16.5L16 4M9 4h7v7"/></svg><span class="lb">矢印</span></button><button type="button" class="qb mini" data-q="a-call" title="引出線の上に文字を入れる"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 16.5L8 9h8.5M10 5.5h5"/></svg><span class="lb">引出線</span></button><button type="button" class="qb mini" data-q="a-cloud" title="雲形で囲む"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 15.5a3.3 3.3 0 0 1-.4-6.5 4.4 4.4 0 0 1 8.3-1.2 3.4 3.4 0 0 1 .3 7.7z"/></svg><span class="lb">雲形</span></button><span class="qsp"></span><button type="button" class="qb" data-menu="xmenu" aria-haspopup="menu" aria-expanded="false" title="画像・足場設定・揚程図・集計など"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4.5" cy="10" r="1.3"/><circle cx="10" cy="10" r="1.3"/><circle cx="15.5" cy="10" r="1.3"/></svg><span class="lb">その他</span><svg class="cv" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg></button></div></div>
 <aside>
 <h1><span>仮設計画図作成ツール</span><button class="ib" data-tg="side" title="このパネルを隠す">«</button></h1>
 <div id="siteBox"><div class="row"><b>現場</b><select id="siteSel" style="flex:1;min-width:0"></select></div><div class="row"><button id="siteNew" title="新しい現場を登録">＋新規</button><button id="siteSave" title="今の内容を保存">💾保存</button><button id="siteRen">名前変更</button><button id="siteDup">複製</button><button id="siteDel">削除</button></div><div class="row"><button id="siteExp" title="現場データをファイルに書き出し">書出</button><button id="siteImp" title="書き出したファイルを読込">読込</button><input type="file" id="siteImpF" accept=".json,application/json" hidden><span id="siteSt" class="small" style="margin-left:auto"></span></div></div>
 <details class="sec" data-k="pdf" open><summary>① 配置図PDF・縮尺</summary><div class="sb">
 <div class="row"><input type="file" id="pdf" accept="application/pdf,.pdf,.jww" style="width:100%"></div>
 <div class="row" id="jwwRow"><span class="small">JWW表示色</span><button type="button" class="jc" data-m="0" title="JWWをカラーで表示">カラー</button><button type="button" class="jc" data-m="1" title="JWWを白黒で表示(印刷向け)">白黒</button></div>
+<div class="row" id="jwwCropRow"><span class="small">表示範囲</span><button type="button" id="jcSel" title="図面上をドラッグして囲んだ範囲だけを表示します">範囲を選択</button><button type="button" id="jcAll" title="読み込んだ図面の全体表示に戻します" disabled>全体に戻す</button></div>
 <div class="row">頁<input id="pg" type="number" value="1" min="1" style="width:48px"><button id="blank">白紙A3</button></div>
 <div class="row">縮尺 1/<input id="sc" type="number" value="200" style="width:64px"><button id="scApply">適用</button></div>
 <div id="scInfo" class="small"></div>
@@ -337,9 +338,12 @@ async function bgCanvas(maxPx){
  return c}
 const isJww=ab=>{if(!ab)return false;const u=ab.buffer?new Uint8Array(ab.buffer,ab.byteOffset,Math.min(8,ab.byteLength)):new Uint8Array(ab,0,Math.min(8,ab.byteLength));return String.fromCharCode(...u)==='JwwData.'};
 // JWWは画像化せず、図形データのまま保持してベクター描画する(拡大しても線・文字が滑らか)
-async function loadJwwBuf(ab,name){
- const model=JWW.parse(ab),pg=JWW.toPage(model);
- S.pdf=null;S.curPage=null;S.jww=pg;document.body.classList.add('has-jww');S.pdfBytes=ab.slice(0);S.pdfName=name||'';
+async function loadJwwBuf(ab,name,crop){
+ const model=JWW.parse(ab);return showJww(model,crop||null,ab,name)}
+function showJww(model,crop,ab,name){
+ const pg=JWW.toPage(model,undefined,crop||undefined);S.jwwModel=model;S.jwwCrop=crop||null;
+ if(ab){S.pdfBytes=ab.slice(0);S.pdfName=name||''}
+ S.pdf=null;S.curPage=null;S.jww=pg;document.body.classList.add('has-jww');
  setPage(pg.pw,pg.ph);S.k=0.42/Math.max(pg.pw,pg.ph);S.mpp=S.k*S.N;
  const bs=Math.min(3,6500/Math.max(pg.pw,pg.ph));cv.width=Math.round(pg.pw*bs);cv.height=Math.round(pg.ph*bs);
  JWW.paint(cv.getContext('2d'),pg,bs,0,0,cv.width,cv.height);
@@ -1133,10 +1137,10 @@ const fmtT=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+S
 const FLD=['sgap','swid','slift','sh','ssp','csp','fp_orange','fc_orange','fp_tube','fc_tube','fp_plagate','fc_plagate','fp_adflat','fc_adflat'];
 
 function snap(){return{v:1,saved:Date.now(),items:S.items,lines:S.lines,meas:S.meas,uid:S.uid,N:S.N,mpp:S.mpp,W:S.W,H:S.H,zoom:S.zoom,
- mode:S.pdfBytes?'pdf':'blank',pg:+g('pg').value||1,pdfName:S.pdfName||'',fld:Object.fromEntries(FLD.map(k=>[k,g(k).value]))}}
+ mode:S.pdfBytes?'pdf':'blank',crop:S.jwwCrop||null,pg:+g('pg').value||1,pdfName:S.pdfName||'',fld:Object.fromEntries(FLD.map(k=>[k,g(k).value]))}}
 async function save(force){
  if(loading||!cur)return;
- const data=snap(),js=JSON.stringify([data.items,data.lines,data.meas,data.N,data.mpp,data.pg,data.fld]);
+ const data=snap(),js=JSON.stringify([data.items,data.lines,data.meas,data.N,data.mpp,data.pg,data.fld,data.crop]);
  if(!force&&js===last)return;
  const ok=await dbSet('d:'+cur,data);
  last=js;const m=idx.list.find(x=>x.id==cur);if(m){m.upd=Date.now();lsSet()}
@@ -1155,7 +1159,7 @@ async function apply(data,pdfBytes){
   if(data&&data.fld)FLD.forEach(k=>{if(data.fld[k]!=null)g(k).value=data.fld[k]});
   S.N=data&&data.N||200;
   if(data&&data.mode=='pdf'&&pdfBytes&&isJww(pdfBytes)){
-   try{await loadJwwBuf(pdfBytes,data.pdfName||'');g('pg').value=1}catch(e){blank();say('JWWを再読込できません','err')}
+   try{await loadJwwBuf(pdfBytes,data.pdfName||'',data.crop||null);g('pg').value=1}catch(e){blank();say('JWWを再読込できません','err')}
   }else if(data&&data.mode=='pdf'&&pdfBytes&&window.pdfjsLib){
    try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
     S.pdfBytes=pdfBytes.slice(0);S.pdfName=data.pdfName||'';S.pdf=await pdfjsLib.getDocument({data:pdfBytes.slice(0)}).promise;g('pg').value=data.pg||1;await loadPage()}
@@ -1488,7 +1492,7 @@ function body(r,ctx,name){
  case'CDataMoji':return moji(r,ctx);
  case'CDataSolid':{const o=base(r,ctx);o.k='S';o.p=[];for(let i=0;i<4;i++)o.p.push([r.f(),r.f()]);if(o.pc===10)o.col=r.d();return o}
  case'CDataSunpou':{const o=base(r,ctx);o.k='D';o.sen=sen(r,ctx);o.moji=moji(r,ctx);const a=r.p;
-  const ext=()=>{r.w();sen(r,ctx);sen(r,ctx);ten(r,ctx);ten(r,ctx)};
+  const ext=()=>{r.w();sen(r,ctx);sen(r,ctx);ten(r,ctx);ten(r,ctx);ten(r,ctx);ten(r,ctx)};
   if(ctx.ver>=420){try{ext()}catch(e){r.p=a}
    if(r.p<r.len-1&&!validTag(r,ctx,r.p)){const b=r.p;r.p=a;if(!validTag(r,ctx,a))r.p=b}}
   return o}
@@ -1510,7 +1514,7 @@ function readObj(r,ctx,last){
  let first=null,fe=-1,err=null;
  for(const nm of names){r.p=start;const s0=snapCtx(ctx);
   try{const o=body(r,ctx,nm);
-   if(last||r.p>=r.len-1||validTag(r,ctx,r.p)){if(idx>=0)ctx.cls[idx]=nm;return o}
+   if(last||r.len-r.p<=16||validTag(r,ctx,r.p)){if(idx>=0)ctx.cls[idx]=nm;return o}
    if(first===null){first=o;fe=r.p}else restoreCtx(ctx,s0)}
   catch(e){err=err||e;restoreCtx(ctx,s0)}}
  if(first!==null){r.p=fe;return first}
@@ -1529,7 +1533,7 @@ function readList(r,ctx,n,out){
  for(let i=0;i<n&&r.p<r.len-2;i++){
   const p0=r.p,last=i===n-1;let o=null,ok=true;
   try{o=readObj(r,ctx,last)}catch(e){ok=false;if(ctx.errs.length<6)ctx.errs.push(e.message+'@'+p0)}
-  if(ok&&!last&&!validTag(r,ctx,r.p)){ // 余分な付加データがある場合は読み飛ばして次へ
+  if(ok&&!last&&r.len-r.p>16&&!validTag(r,ctx,r.p)){ // 余分な付加データがある場合は読み飛ばして次へ
    const q=nextTag(r,ctx,r.p,256);
    if(q>=0){if(o)out.push(o);ctx.skipped++;r.p=q;continue}
    ok=false}
@@ -1561,6 +1565,7 @@ function parse(buf){
 const mul=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]];
 const ap=(M,x,y)=>[M[0]*x+M[2]*y+M[4],M[1]*x+M[3]*y+M[5]];
 let mono=false;
+const SETTING=/^\s*(Printer|View|Draw|Dxf|Jww)_[A-Za-z0-9_]+\s*=\s*-?\w*\s*$/;
 const PAL=['#000','#000','#e00000','#00a000','#0000e0','#d08000','#a000a0','#00a0a0','#808080','#606060'];
 function flatten(model){
  const H=model.H,defs=new Map(model.blocks.map(b=>[b.num,b])),out=[];
@@ -1577,8 +1582,9 @@ function flatten(model){
     for(let i=0;i<=n;i++){const a=s+sw*i/n,ex=e.r*Math.cos(a),ey=e.r*fl*Math.sin(a);pts.push(ap(M,e.cx+ex*ct-ey*st,e.cy+ex*st+ey*ct))}
     out.push({t:'pl',p:pts,c:col(e),w:e.pw,s:e.ps,ar:Math.abs(e.r)*(Math.sqrt(Math.abs(M[0]*M[3]-M[1]*M[2]))||1)});break}
    case'P':{const q=ap(M,e.x,e.y);out.push({t:'pt',x:q[0],y:q[1],c:col(e)});break}
-   case'T':{if(!e.s)break;const q=ap(M,e.x,e.y),sc=Math.sqrt(Math.abs(M[0]*M[3]-M[1]*M[2]))||1;
-    out.push({t:'tx',x:q[0],y:q[1],size:(e.sy||e.sx||3)*sc,ang:e.deg+Math.atan2(M[1],M[0])*180/Math.PI,s:e.s,c:col(e)});break}
+   case'T':{if(!e.s||SETTING.test(e.s))break;const q=ap(M,e.x,e.y),sc=Math.sqrt(Math.abs(M[0]*M[3]-M[1]*M[2]))||1;
+    const sy=e.sy||e.sx||3,sx=e.sx||sy,ln=Math.hypot((e.x2||0)-e.x,(e.y2||0)-e.y);
+    out.push({t:'tx',x:q[0],y:q[1],size:sy*sc,sx:sx*sc,sp:(e.sp||0)*sc,len:ln*sc,ang:e.deg+Math.atan2(M[1],M[0])*180/Math.PI,s:e.s,c:col(e),f:e.font});break}
    case'S':{out.push({t:'fl',p:[e.p[0],e.p[1],e.p[3],e.p[2]].map(a=>ap(M,a[0],a[1])),c:e.pc===10&&e.col!=null?'rgb('+(e.col&255)+','+((e.col>>8)&255)+','+((e.col>>16)&255)+')':col(e)});break}
    case'D':emit([e.sen,e.moji],M,depth,true);break;
    case'B':{if(depth>4)break;const d=defs.get(e.num);if(!d)break;const c=Math.cos(e.rot),s=Math.sin(e.rot),sx=e.sx||1,sy=e.sy||1;
@@ -1587,12 +1593,20 @@ function flatten(model){
  emit(model.ents,[1,0,0,1,0,0],0,false);return out}
 // ---- 表示範囲決定 ----
 function viewRect(model,prims){
- const H=model.H,P=PAPER[H.paper],sc=H.G&&H.G[H.wg]?H.G[H.wg].sc:100,xs=[],ys=[];
+ const H=model.H,P=PAPER[H.paper],xs=[],ys=[];
+ // 縮尺: 図形が最も多いレイヤグループの縮尺(なければ書込グループ)
+ let sc=100;if(H.G){const cnt={};model.ents.forEach(e=>{cnt[e.gl]=(cnt[e.gl]||0)+1});
+  let best=-1,bn=-1;for(const k in cnt)if(cnt[k]>bn&&H.G[k]&&H.G[k].sc>0){bn=cnt[k];best=+k}
+  sc=best>=0?H.G[best].sc:(H.G[H.wg]?H.G[H.wg].sc:100)}
  const okv=v=>isFinite(v)&&Math.abs(v)<1e9;
  for(const q of prims){if(q.t==='pl'||q.t==='fl'){for(const a of q.p)if(okv(a[0])&&okv(a[1])){xs.push(a[0]);ys.push(a[1])}}else if(okv(q.x)&&okv(q.y)){xs.push(q.x);ys.push(q.y)}}
  if(!xs.length)throw new Error('表示できる図形がありません(非表示レイヤのみ、または未対応の可能性)');
  const sa=xs.slice().sort((a,b)=>a-b),sb=ys.slice().sort((a,b)=>a-b),k=xs.length>200?Math.floor(xs.length*.005):0;
- const bx0=sa[k],bx1=sa[sa.length-1-k],by0=sb[k],by1=sb[sb.length-1-k],bw=Math.max(bx1-bx0,1),bh=Math.max(by1-by0,1);
+ let bx0=sa[k],bx1=sa[sa.length-1-k],by0=sb[k],by1=sb[sb.length-1-k];
+ // 少数の外れ値を除いた範囲を、近い図形(範囲の50%以内)が含まれるよう広げる(端の図形が切れないように)
+ {const ew=Math.max(bx1-bx0,1)*.5,eh=Math.max(by1-by0,1)*.5,lx=bx0-ew,hx=bx1+ew,ly=by0-eh,hy=by1+eh;
+  for(let i=0;i<xs.length;i++)if(xs[i]>=lx&&xs[i]<=hx&&ys[i]>=ly&&ys[i]<=hy){if(xs[i]<bx0)bx0=xs[i];if(xs[i]>bx1)bx1=xs[i];if(ys[i]<by0)by0=ys[i];if(ys[i]>by1)by1=ys[i]}}
+ const bw=Math.max(bx1-bx0,1),bh=Math.max(by1-by0,1);
  if(P){
   // (a) 座標が実寸mm(用紙×縮尺の枠・左下原点)で、図形が枠いっぱいに入っている場合
   for(const [w,h] of[[P[0],P[1]],[P[1],P[0]]]){const W=w*sc,Hh=h*sc;let n=0;
@@ -1601,13 +1615,14 @@ function viewRect(model,prims){
   // (b) 座標が「用紙上のmm」で、図形が用紙サイズに収まる場合: 用紙サイズの枠を図形の中心に合わせ、縮尺=ファイルの縮尺
   for(const [w,h] of[[P[0],P[1]],[P[1],P[0]]]){
    if(bw<=w&&bh<=h){const cx=(bx0+bx1)/2,cy=(by0+by1)/2;return{x0:cx-w/2,y0:cy-h/2,w,h,paper:2,u:sc}}}
- // (b') 図形の中心部(上下5%除外)が用紙サイズに収まる場合も「用紙上のmm」とみなす(補助線などが枠外に伸びていても縮尺を保つ)
+ // (b') 図形の中心部(上下5%除外)が用紙サイズに収まる場合も「用紙上のmm」とみなす
   {const k5=Math.floor(xs.length*.05),tw=Math.max(sa[sa.length-1-k5]-sa[k5],1),th=Math.max(sb[sb.length-1-k5]-sb[k5],1);
    for(const [w,h] of[[P[0],P[1]],[P[1],P[0]]]){if(tw<=w&&th<=h){const mx=bw*.04,my=bh*.04;
     return{x0:bx0-mx,y0:by0-my,w:bw+2*mx,h:bh+2*my,paper:2,u:sc}}}}}
- // (c) それ以外: 図形全体にフィット
- const mx=bw*.04,my=bh*.04;
- return{x0:bx0-mx,y0:by0-my,w:bw+2*mx,h:bh+2*my,paper:0,u:1}}
+ // (c) 用紙より大きく広がる図面(複数枚を並べた図面など)
+ const mx=bw*.04,my=bh*.04,big=Math.max(bw,bh);
+ // 数千mm以内なら「用紙上のmm」の図面とみなし、ファイルの縮尺を保つ(実寸mmなら全体にフィット)
+ return{x0:bx0-mx,y0:by0-my,w:bw+2*mx,h:bh+2*my,paper:big<=3000&&sc>1?2:0,u:big<=3000&&sc>1?sc:1}}
 // ---- 描画 ----
 function render(model,longPx){
  const prims=flatten(model),V=viewRect(model,prims),asp=V.w/V.h,cw=Math.round(asp>=1?longPx:longPx*asp),ch=Math.round(asp>=1?longPx/asp:longPx);
@@ -1624,16 +1639,24 @@ function render(model,longPx){
    q.s.split(/\r?\n/).forEach((ln,i)=>g.fillText(ln,0,i*q.size*1.4));g.restore()}}
  return{cv,V,Nprime:Math.round(Math.max(V.w,V.h)*(V.u||1)/420*10)/10,prims:prims.length}}
 // ---- ページ座標(pt)へ変換 / ベクター描画(拡大しても線・文字が滑らか)
-function toPage(model,LP){LP=LP||1190.55;
- const prims=flatten(model),V=viewRect(model,prims),asp=V.w/V.h,land=asp>=1,pw=land?LP:LP*asp,ph=land?LP/asp:LP,k=pw/V.w,out=[];
+function toPage(model,LP,crop){LP=LP||1190.55;
+ const prims=flatten(model),V0=viewRect(model,prims),asp=V0.w/V0.h,land=asp>=1,pw0=land?LP:LP*asp,k=pw0/V0.w,V=crop||V0,pw=V.w*k,ph=V.h*k,out=[];
  const X=x=>(x-V.x0)*k,Y=y=>(V.y0+V.h-y)*k,ok=v=>isFinite(v)&&Math.abs(v)<1e7;
  for(const q of prims){
   if(q.t==='pl'||q.t==='fl'){const p=q.p.map(a=>[X(a[0]),Y(a[1])]);if(!p.every(a=>ok(a[0])&&ok(a[1])))continue;
    let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const a of p){if(a[0]<x0)x0=a[0];if(a[0]>x1)x1=a[0];if(a[1]<y0)y0=a[1];if(a[1]>y1)y1=a[1]}
    out.push({t:q.t,p,c:q.c,w:q.w,s:q.s,b:[x0,y0,x1,y1],ar:q.ar!=null?q.ar*k:null})}
   else if(q.t==='pt'){const x=X(q.x),y=Y(q.y);if(ok(x)&&ok(y))out.push({t:'pt',x,y,c:q.c})}
-  else if(q.t==='tx'){const x=X(q.x),y=Y(q.y),sz=q.size*k;if(ok(x)&&ok(y)&&sz>0&&sz<1e5)out.push({t:'tx',x,y,size:sz,ang:q.ang,s:q.s,c:q.c})}}
- return{prims:out,pw,ph,V,LP,n:prims.length,N:Math.round(Math.max(V.w,V.h)*(V.u||1)/420*10)/10}}
+  else if(q.t==='tx'){const x=X(q.x),y=Y(q.y),sz=q.size*k;if(ok(x)&&ok(y)&&sz>0&&sz<1e5)out.push({t:'tx',x,y,size:sz,sx:q.sx*k,sp:q.sp*k,len:q.len*k,ang:q.ang,s:q.s,c:q.c})}}
+ return{prims:out,pw,ph,V,V0,k,LP,n:prims.length,N:Math.round(Math.max(V.w,V.h)*(V.u||1)/420*10)/10}}
+const FONT='"Yu Gothic","Hiragino Sans",Meiryo,sans-serif';
+// 字幅: 半角=sx/2、全角=sx。字間は(ファイルに保存された)文字列の終点から求めて元の長さに合わせる
+const isHalf=c=>{const n=c.charCodeAt(0);return n<0x100||(n>=0xFF61&&n<=0xFF9F)};
+function tlay(str,sx,sp,len){const c=[...str],w=c.map(ch=>isHalf(ch)?sx/2:sx);let sum=0;for(const v of w)sum+=v;
+ let gap=sp*.5;if(len>0&&c.length>1){const gg=(len-sum)/(c.length-1);if(gg>=-sx*.3&&gg<=sx*2)gap=gg}
+ const x=[];let p=0;for(let i=0;i<c.length;i++){x.push(p);p+=w[i]+gap}return{c,w,x}}
+const TW=new Map();
+function twid(g,ch,size){let r=TW.get(ch);if(r===undefined){g.save();g.font='100px '+FONT;r=g.measureText(ch).width/100;g.restore();TW.set(ch,r)}return r*size}
 const DASH={2:[4,2],3:[1,1.6],4:[6,1.5,.8,1.5],5:[6,1.5,.8,1.5],6:[6,1.2,.8,1.2,.8,1.2],7:[6,1.2,.8,1.2,.8,1.2]};
 // g: 2Dコンテキスト / sc: 1ptあたりのpx数 / ox,oy: 描く範囲の左上(px) / cw,ch: キャンバスpx
 function paint(g,pg,sc,ox,oy,cw,ch){
@@ -1653,8 +1676,16 @@ function paint(g,pg,sc,ox,oy,cw,ch){
   else if(q.t==='pt'){if(q.x<vx0-m||q.x>vx1+m||q.y<vy0-m||q.y>vy1+m)continue;g.setLineDash([]);g.fillStyle=mono?'#000':q.c;g.beginPath();g.arc(q.x,q.y,.8/sc,0,7);g.fill()}
   else if(q.t==='tx'&&q.size*sc>=2){const ls=q.s.split(/\r?\n/),r=q.size*(Math.max(...ls.map(l=>l.length))+1)+q.size*1.4*ls.length;
    if(q.x<vx0-r||q.x>vx1+r||q.y<vy0-r||q.y>vy1+r)continue;
-   g.setLineDash([]);g.save();g.translate(q.x,q.y);g.rotate(-q.ang*Math.PI/180);g.fillStyle=mono?'#000':q.c;g.font=q.size+'px "Yu Gothic","Hiragino Sans",Meiryo,sans-serif';g.textBaseline='alphabetic';
-   ls.forEach((ln,i)=>g.fillText(ln,0,i*q.size*1.4));g.restore()}}
+   g.setLineDash([]);g.save();g.translate(q.x,q.y);g.rotate(-q.ang*Math.PI/180);g.fillStyle=mono?'#000':q.c;g.font=q.size+'px '+FONT;g.textBaseline='alphabetic';
+   const xs=q.sx>0?q.sx/q.size:1,one=ls.length===1;
+   ls.forEach((ln,i)=>{const y=i*q.size*1.4;
+    if(q.size*sc<5||ln.length>200){g.save();g.scale(xs,1);g.fillText(ln,0,y);g.restore();return}
+    const L=tlay(ln,q.sx||q.size,q.sp||0,one?q.len:0);
+    for(let j=0;j<L.c.length;j++){const ch=L.c[j];if(ch===' '||ch==='\u3000')continue;
+     const cell=L.w[j],nat=twid(g,ch,q.size)*xs;
+     if(nat>cell*1.02&&cell>0){g.save();g.translate(L.x[j],y);g.scale(cell/(nat/xs),1);g.fillText(ch,0,0);g.restore()}
+     else{g.save();g.translate(L.x[j],y);g.scale(xs,1);g.fillText(ch,0,0);g.restore()}}})
+   g.restore()}}
  g.restore()}
 // ---- 画像→PDF(1ページ) ----
 function makePdf(jpg,iw,ih,pw,ph){
@@ -2267,7 +2298,9 @@ aside{grid-column:1;grid-row:2;min-height:0}
 })();
 </script>
 <style id="jwwCss">
-body:not(.has-jww) #qjww,body:not(.has-jww) #jwwRow{display:none}
+body:not(.has-jww) #qjww,body:not(.has-jww) #jwwRow,body:not(.has-jww) #jwwCropRow{display:none}
+#cropBox{position:absolute;border:2px dashed #2563eb;background:rgba(37,99,235,.12);pointer-events:none;display:none;z-index:6}
+#cropMsg{position:fixed;left:50%;top:92px;transform:translateX(-50%);background:#1e293b;color:#fff;padding:7px 14px;border-radius:8px;font-size:13px;z-index:50;display:none}
 #qbar .qseg{display:inline-flex;flex:none;gap:0;margin-left:6px;padding:1px;border:1px solid var(--bd);border-radius:9px;background:var(--bg)}
 #qbar .qseg .qb{height:26px;padding:0 9px;border-radius:7px}
 #qbar .qseg .qb svg{width:15px;height:15px}
@@ -2284,6 +2317,62 @@ body:not(.has-jww) #qjww,body:not(.has-jww) #jwwRow{display:none}
  const set=m=>{if(JWW.getMono()===m)return;JWW.setMono(m);try{localStorage.setItem(KEY,m?'1':'0')}catch(e){}sync();
   const pg=S.jww;if(pg){JWW.paint(cv.getContext('2d'),pg,cv.width/pg.pw,0,0,cv.width,cv.height);schedHi()}};
  bc.onclick=()=>set(false);bm.onclick=()=>set(true);jcs.forEach(b=>b.onclick=()=>set(b.dataset.m==='1'));sync();
+})();
+</script>
+
+<script id="jwwCrop">
+// ===== JWWの表示範囲を選択して、その範囲だけ描き直す =====
+(function(){
+ const box=document.createElement('div');box.id='cropBox';stage.appendChild(box);
+ const msg=document.createElement('div');msg.id='cropMsg';msg.textContent='表示したい範囲をドラッグで囲んでください(Escで中止)';document.body.appendChild(msg);
+ const bSel=document.getElementById('jcSel'),bAll=document.getElementById('jcAll'),qb=document.getElementById('qCrop');
+ let d=null;
+ const sync=()=>{const on=S.mode==='crop';[bSel,qb].forEach(b=>b&&b.classList.toggle('on',on));msg.style.display=on?'block':'none';bAll.disabled=!S.jwwCrop};
+ // 配置済みの物・線・測定などを(dx,dy)だけ平行移動
+ function shiftAll(o,dx,dy,seen){if(!o||typeof o!=='object'||seen.has(o))return;seen.add(o);
+  if(Array.isArray(o)){o.forEach(v=>shiftAll(v,dx,dy,seen));return}
+  if(typeof o.x==='number'&&typeof o.y==='number'){o.x+=dx;o.y+=dy}
+  for(const k in o){if(k==='src')continue;const v=o[k];if(v&&typeof v==='object')shiftAll(v,dx,dy,seen)}}
+ const shiftWork=(dx,dy)=>{const seen=new Set();shiftAll(S.items,dx,dy,seen);shiftAll(S.lines,dx,dy,seen);shiftAll(S.meas,dx,dy,seen);S.cal=[];S.pts=[]};
+ const hasWork=()=>(S.items&&S.items.length)||(S.lines&&S.lines.length)||(S.meas&&S.meas.length);
+ function fitView(){const w=document.getElementById('wrap'),r=w.getBoundingClientRect();
+  const z=Math.max(.3,Math.min(8,Math.min((r.width-40)/S.W,(r.height-40)/S.H)));S.zoom=z;const zm=document.getElementById('zm');if(zm)zm.value=z;zoom();w.scrollLeft=0;w.scrollTop=0}
+ // 現在のページ(pt)上の矩形(px0,py0,w,h)を新しい表示範囲にする
+ function applyRect(px0,py0,w,h){
+  const pg=S.jww;if(!pg||!S.jwwModel)return;
+  const V=pg.V,k=pg.k,mpp0=S.mpp;
+  const c={x0:V.x0+px0/k,y0:V.y0+V.h-(py0+h)/k,w:w/k,h:h/k,paper:V.paper,u:V.u};
+  reshow(c,-px0,-py0,mpp0)}
+ function reshow(c,dx,dy,mpp0){
+  if(hasWork())shiftWork(dx,dy);
+  showJww(S.jwwModel,c);
+  S.k=0.42/Math.max(S.jww.pw,S.jww.ph);setN(mpp0/S.k);   // 実寸(縮尺)は変えず、用紙に対する縮尺だけ更新
+  fitView();sync();if(window.dirty)try{dirty()}catch(e){}}
+ function reset(){if(!S.jwwCrop||!S.jwwModel)return;const pg=S.jww,V=pg.V,V0=pg.V0,k=pg.k,mpp0=S.mpp;
+  // 全体表示の左上に対する現在ページ左上の位置(pt)
+  const dx=(V.x0-V0.x0)*k,dy=((V0.y0+V0.h)-(V.y0+V.h))*k;
+  reshow(null,dx,dy,mpp0)}
+ function start(){if(!S.jww){return}S.mode='crop';S.sel=null;mode();sync()}
+ function stop(){if(S.mode==='crop'){S.mode='sel';mode()}box.style.display='none';d=null;sync()}
+ bSel.onclick=()=>S.mode==='crop'?stop():start();qb.onclick=bSel.onclick;bAll.onclick=reset;
+ const toPt=e=>{const r=sv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*S.W,y:(e.clientY-r.top)/r.height*S.H}};
+ const show=()=>{if(!d)return;const x=Math.min(d.a.x,d.b.x),y=Math.min(d.a.y,d.b.y),w=Math.abs(d.a.x-d.b.x),h=Math.abs(d.a.y-d.b.y),z=S.zoom;
+  Object.assign(box.style,{display:'block',left:x*z+'px',top:y*z+'px',width:w*z+'px',height:h*z+'px'})};
+ sv.addEventListener('pointerdown',e=>{if(S.mode!=='crop')return;e.preventDefault();e.stopImmediatePropagation();
+  if(e.pointerType==='mouse'&&e.button!==0)return;const p=toPt(e);d={a:p,b:p,id:e.pointerId};try{sv.setPointerCapture(e.pointerId)}catch(_){}show()},true);
+ sv.addEventListener('pointermove',e=>{if(S.mode!=='crop')return;e.stopImmediatePropagation();if(!d||d.id!==e.pointerId)return;d.b=toPt(e);show()},true);
+ sv.addEventListener('pointerup',e=>{if(S.mode!=='crop')return;e.stopImmediatePropagation();if(!d||d.id!==e.pointerId)return;
+  d.b=toPt(e);const x=Math.min(d.a.x,d.b.x),y=Math.min(d.a.y,d.b.y),w=Math.abs(d.a.x-d.b.x),h=Math.abs(d.a.y-d.b.y);box.style.display='none';d=null;
+  if(w*S.zoom<12||h*S.zoom<12)return;   // 小さすぎる(クリックだけ)なら何もしない
+  const X0=Math.max(0,x),Y0=Math.max(0,y),X1=Math.min(S.W,x+w),Y1=Math.min(S.H,y+h);if(X1-X0<2||Y1-Y0<2)return;
+  if(hasWork()&&!confirm('配置済みの物・線・測定も、選んだ範囲に合わせて位置を移動します。\n(「全体に戻す」で元に戻せます)\n続けますか?'))return;
+  S.mode='sel';mode();applyRect(X0,Y0,X1-X0,Y1-Y0)},true);
+ sv.addEventListener('pointercancel',()=>{if(S.mode==='crop'){box.style.display='none';d=null}},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.mode==='crop'){e.stopImmediatePropagation();stop()}},true);
+ // ファイルの読込み直し・現場の切替で状態表示を更新
+ new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
+ setInterval(sync,800);sync();
+ window.jwwCropAPI={applyRect,reset};
 })();
 </script>
 </body></html>
