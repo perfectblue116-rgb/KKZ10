@@ -1587,7 +1587,7 @@ function flatten(model){
    case'T':{if(!e.s||SETTING.test(e.s))break;const q=ap(M,e.x,e.y),sc=Math.sqrt(Math.abs(M[0]*M[3]-M[1]*M[2]))||1;
     const sy=e.sy||e.sx||3,sx=e.sx||sy,ln=Math.hypot((e.x2||0)-e.x,(e.y2||0)-e.y);
     out.push({t:'tx',x:q[0],y:q[1],size:sy*sc,sx:sx*sc,sp:(e.sp||0)*sc,len:ln*sc,ang:e.deg+Math.atan2(M[1],M[0])*180/Math.PI,s:e.s,c:col(e),f:e.font});break}
-   case'S':{out.push({t:'fl',p:[e.p[0],e.p[1],e.p[3],e.p[2]].map(a=>ap(M,a[0],a[1])),c:e.pc===10&&e.col!=null?'rgb('+(e.col&255)+','+((e.col>>8)&255)+','+((e.col>>16)&255)+')':col(e)});break}
+   case'S':break;/* ソリッド塗りつぶしは表示しない仕様 */
    case'D':emit([e.sen,e.moji],M,depth,true);break;
    case'B':{if(depth>4)break;const d=defs.get(e.num);if(!d)break;const c=Math.cos(e.rot),s=Math.sin(e.rot),sx=e.sx||1,sy=e.sy||1;
     emit(d.list,mul(M,[c*sx,s*sx,-s*sy,c*sy,e.x,e.y]),depth+1,true);break}
@@ -1767,7 +1767,7 @@ async function loadPdfFile(f){try{await loadPdfBuf(await f.arrayBuffer(),f.name)
 async function loadJww(f){
  try{const {model,pg}=await loadJwwBuf(await f.arrayBuffer(),f.name);
   setN(pg.N);
-  const KN={L:'線',A:'円弧',P:'点',T:'文字',S:'塗り',D:'寸法',B:'ブロック'},ds=Object.entries(model.stat||{}).filter(([k])=>KN[k]).map(([k,v])=>KN[k]+v).join(' ');
+  const KN={L:'線',A:'円弧',P:'点',T:'文字',S:'塗り(非表示)',D:'寸法',B:'ブロック'},ds=Object.entries(model.stat||{}).filter(([k])=>KN[k]).map(([k,v])=>KN[k]+v).join(' ');
   let warn='';if(model.nref>0&&!model.blocks.length)warn+='<br>⚠ ブロック定義が見つからず、部品(ブロック)図形は表示できていません';
   if(model.bad)warn+='<br>⚠ '+model.bad+'個の図形が未対応データのため読み飛ばされました';
   window.__jww=model;if(model.errs&&model.errs.length)console.warn('JWW読込メモ',model.errs);console.log('JWW',{ver:model.H.ver,declared:model.declared,stat:model.stat,blockDefs:model.blocks.length,bad:model.bad});
