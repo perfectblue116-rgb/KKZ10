@@ -1939,6 +1939,9 @@ function stylePanel(it,g){
  q('#pxfc').oninput=e=>{turnOn();set('fc',e.target.value)};
  q('#pxtr').oninput=e=>{const v=+e.target.value;q('#pxtrv').textContent=v+'%';turnOn();set('tr',v||undefined)};
  q('#pxrst').onclick=()=>{delete it.sty;draw();props()};
+ if(it.t==='cone'){   /* カラーコーンは塗りつぶし項目なし */
+  d.querySelectorAll('.pxr').forEach(r=>{if(r.querySelector('#pxfo,#pxfc,#pxtr'))r.remove()});
+  if(it.sty&&('fo' in it.sty||'fc' in it.sty||'tr' in it.sty)){delete it.sty.fo;delete it.sty.fc;delete it.sty.tr;if(!Object.keys(it.sty).length)delete it.sty;draw()}}
  return d}
 const KILL=['#b90','#bdup','#bdel','#wdup','#wdel','#olre'];
 const _p=props;
