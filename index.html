@@ -218,7 +218,7 @@ setInterval(chk,300000);document.addEventListener('visibilitychange',()=>{if(!do
 </div></details>
 <details class="sec" data-k="out" open><summary>出力・表示</summary><div class="sb">
 <div class="row"><button id="png">画像で表示</button><button id="prt">印刷/PDF保存</button><button id="clr">全消去</button></div>
-<div class="row">拡大<input id="zm" type="range" min="0.3" max="64" step="0.05" value="1" style="width:150px"></div>
+<div class="row">拡大<input id="zm" type="range" min="-1.737" max="10" step="0.01" value="0" style="width:150px"></div>
 <details class="hp"><summary>使い方・説明</summary><div class="small">選択すると上部にオレンジの回転ハンドル(ドラッグで回転、Shiftで15°刻み、0/90°付近は吸着) / キー: R=90°回転 / Delete=削除 / 矢印=微調整 / Esc=取消</div></details>
 </div></details>
 </aside>
@@ -365,8 +365,8 @@ const ortho=(p,o)=>{if(o){Math.abs(p.x-o.x)>Math.abs(p.y-o.y)?p.y=o.y:p.x=o.x}re
 $('#measBtn').onclick=()=>{S.mode=S.mode=='meas'?'sel':'meas';S.mp=null;S.hv=null;mode()};
 $('#measClr').onclick=()=>{S.meas=[];S.msel=-1;S.mp=null;S.hv=null;draw()};
 {const mo=$('#measOut');if(mo)mo.addEventListener('click',e=>{const d=e.target.closest('[data-md]');if(d){measDel(+d.dataset.md);return}const l=e.target.closest('[data-ml]');if(l){S.msel=+l.dataset.ml;S.sel=null;draw();props()}})}
-function zoomAt(z,cx,cy){z=Math.max(.3,Math.min(64,z));const r=stage.getBoundingClientRect(),px=(cx-r.left)/S.zoom,py=(cy-r.top)/S.zoom;S.zoom=z;zoom();const r2=stage.getBoundingClientRect();wrap.scrollLeft+=r2.left+px*z-cx;wrap.scrollTop+=r2.top+py*z-cy;$('#zm').value=z}
-$('#zm').oninput=e=>{const r=wrap.getBoundingClientRect();zoomAt(+e.target.value,r.left+r.width/2,r.top+r.height/2)};
+const ZMAX=1024;function zoomAt(z,cx,cy){z=Math.max(.3,Math.min(1024,z));const r=stage.getBoundingClientRect(),px=(cx-r.left)/S.zoom,py=(cy-r.top)/S.zoom;S.zoom=z;zoom();const r2=stage.getBoundingClientRect();wrap.scrollLeft+=r2.left+px*z-cx;wrap.scrollTop+=r2.top+py*z-cy;$('#zm').value=Math.log2(z)}
+$('#zm').oninput=e=>{const r=wrap.getBoundingClientRect();zoomAt(2**(+e.target.value),r.left+r.width/2,r.top+r.height/2)};
 wrap.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoomAt(S.zoom*Math.exp(-e.deltaY*(e.deltaMode?.05:.0025)),e.clientX,e.clientY)}},{passive:false});
 let pz=null;const tc=e=>{const[a,b]=e.touches;return{d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1,x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}};
 wrap.addEventListener('touchstart',e=>{if(e.touches.length==2){pz={...tc(e),z:S.zoom};S.drag=null;e.preventDefault()}},{passive:false});
@@ -1167,7 +1167,7 @@ async function apply(data,pdfBytes){
    catch(e){blank();say('PDFを再読込できません','err')}
   }else blank();
   if(data){S.N=data.N;S.mpp=data.mpp||S.k*S.N;g('sc').value=S.N;S.items=data.items||[];S.items.forEach(i=>{if(i.k=='w'&&window.wMig)window.wMig(i)});S.lines=data.lines||[];S.meas=data.meas||[];S.uid=Math.max(data.uid||1,...S.items.map(i=>i.id+1),1);
-   S.zoom=data.zoom||1;g('zm').value=S.zoom;zoom()}
+   S.zoom=data.zoom||1;g('zm').value=Math.log2(S.zoom);zoom()}
   else{S.uid=1}
   info();props();mode();
   wrap.scrollLeft=0;wrap.scrollTop=0;
@@ -1225,7 +1225,7 @@ const Q={sel:()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape
  rot:()=>{if(S.sel!=null)document.dispatchEvent(new KeyboardEvent('keydown',{key:'r',bubbles:true}))},
  dup:dupAny,del:()=>{if(S.sel!=null||S.ss)del()},
  zo:()=>zc(S.zoom/1.25),zi:()=>zc(S.zoom*1.25),z1:()=>zc(1),
- fit:()=>{const r=wrap.getBoundingClientRect();zc(Math.max(.3,Math.min(64,Math.min((r.width-40)/S.W,(r.height-40)/S.H))))},
+ fit:()=>{const r=wrap.getBoundingClientRect();zc(Math.max(.3,Math.min(1024,Math.min((r.width-40)/S.W,(r.height-40)/S.H))))},
  png:()=>g('png').click(),prt:()=>g('prt').click()};
 function zc(z){const r=wrap.getBoundingClientRect();zoomAt(z,r.left+r.width/2,r.top+r.height/2)}
 g('qbar').onclick=e=>{const b=e.target.closest('button[data-q]');if(b)Q[b.dataset.q]()};
@@ -2337,7 +2337,7 @@ body:not(.has-jww) #qjww,body:not(.has-jww) #jwwRow,body:not(.has-jww) #jwwCropR
  const shiftWork=(dx,dy)=>{const seen=new Set();shiftAll(S.items,dx,dy,seen);shiftAll(S.lines,dx,dy,seen);shiftAll(S.meas,dx,dy,seen);S.cal=[];S.pts=[]};
  const hasWork=()=>(S.items&&S.items.length)||(S.lines&&S.lines.length)||(S.meas&&S.meas.length);
  function fitView(){const w=document.getElementById('wrap'),r=w.getBoundingClientRect();
-  const z=Math.max(.3,Math.min(64,Math.min((r.width-40)/S.W,(r.height-40)/S.H)));S.zoom=z;const zm=document.getElementById('zm');if(zm)zm.value=z;zoom();w.scrollLeft=0;w.scrollTop=0}
+  const z=Math.max(.3,Math.min(1024,Math.min((r.width-40)/S.W,(r.height-40)/S.H)));S.zoom=z;const zm=document.getElementById('zm');if(zm)zm.value=Math.log2(z);zoom();w.scrollLeft=0;w.scrollTop=0}
  // 現在のページ(pt)上の矩形(px0,py0,w,h)を新しい表示範囲にする
  function applyRect(px0,py0,w,h){
   const pg=S.jww;if(!pg||!S.jwwModel)return;
