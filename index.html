@@ -1575,6 +1575,7 @@ function flatten(model){
  const col=e=>PAL[e.pc>=0&&e.pc<PAL.length?e.pc:1];
  function emit(list,M,depth,inh){
   for(const e of list){if(!inh&&!vis(e))continue;
+   if((e.k=='L'||e.k=='A'||e.k=='P')&&(e.pc===9||e.ps===9))continue;/* 補助線色・補助線種は表示しない */
    switch(e.k){
    case'L':out.push({t:'pl',p:[ap(M,e.x1,e.y1),ap(M,e.x2,e.y2)],c:col(e),w:e.pw,s:e.ps});break;
    case'A':{let s=e.s,sw=e.e,tl=e.tilt;
