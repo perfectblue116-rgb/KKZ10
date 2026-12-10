@@ -2124,7 +2124,7 @@ const U={st:[],rd:[],cur:null,ready:false,down:false,t:0},MAX=80;
 const cap=()=>({c:JSON.stringify(S.items.filter(i=>i.t==='cone')),l:JSON.stringify(S.lines)});
 const same=(a,b)=>a.c===b.c&&a.l===b.l;
 const drawing=()=>S.mode==='cone'&&!!S.cl;            // コーンを引いている最中は1操作としてまとめる
-function btn(){const u=$$('qUndo'),r=$$('qRedo');if(u){const d=!(U.st.length||drawing());if(u.disabled!==d)u.disabled=d}if(r){const d=!U.rd.length;if(r.disabled!==d)r.disabled=d}}
+function btn(){const u=$$('qUndo'),r=$$('qRedo');if(u){const d=!(U.st.length||drawing()||(S.mode==='fence'&&S.fp&&S.fp.pts.length)||(S.mode==='scaf'&&S.pts&&S.pts.length));if(u.disabled!==d)u.disabled=d}if(r){const d=!U.rd.length;if(r.disabled!==d)r.disabled=d}}
 function baseline(){U.cur=cap();U.st=[];U.rd=[];U.ready=true;btn()}
 function commit(){
  if(!U.ready||U.down||S.drag||drawing())return;
@@ -2141,7 +2141,20 @@ function put(sn){
  try{if(cones.length&&typeof CD!=='undefined'&&typeof SYM!=='undefined'){const f=cones[0].l/SYM.cone.L;if(f>=.1&&f<=10){CD.sz=f;if(typeof cdSave==='function')cdSave();if(typeof coneSzSync==='function')coneSzSync()}}}catch(e){}
  draw();props();if(typeof coneInfo==='function')coneInfo();
  clearTimeout(U.t);U.cur=cap();btn()}
+/* 作図途中の「1点戻す」(Ctrl+Z / 元に戻すボタン共通)。戻せたらtrue */
+function stepBack(){
+ try{
+  const m=S.mode;
+  if(m==='fence'){if(S.fp&&S.fp.pts.length){fenceUndo();return true}return false}
+  if(m==='trk'){const t=S.items.find(i=>i.id==S.sel);if(t&&t.tr&&t.tr.pts.length){t.tr.pts.pop();draw();props();return true}return false}
+  if(m==='scaf'){if(S.pts&&S.pts.length){S.pts.pop();draw();return true}return false}
+  if(m==='cal'){if(S.cal&&S.cal.length){S.cal.pop();draw();return true}return false}
+  if(m==='meas'){if(S.mp){S.mp=null;S.hv=null;draw();return true}return false}
+  if((m==='wl'||m==='pen')&&window.wKey){window.wKey({key:'Backspace',preventDefault(){}});return true}
+ }catch(e){}
+ return false}
 function undo(){
+ if(stepBack())return;   // 作図中(仮囲い・足場・軌跡・線・測定・縮尺)は1点戻す
  if(drawing()){if(typeof coneUndo==='function')coneUndo();return}   // 作図中は従来どおり1点戻す
  commit();if(!U.st.length)return;
  U.rd.push(U.cur);put(U.st.pop())}
